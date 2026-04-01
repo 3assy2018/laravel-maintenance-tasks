@@ -120,8 +120,12 @@ class Runner
             );
         }
 
-        // 10. Dispatch TaskEnqueued event (Phase 11)
-        // event(new Events\TaskEnqueued(...))
+        // 10. Dispatch TaskEnqueued event (T092)
+        event(new \Melassy\LaravelMaintenanceTasks\Events\TaskEnqueued(
+            task_name: $run->task_name,
+            arguments: $run->arguments,
+            metadata:  $run->metadata,
+        ));
 
         return $run;
     }

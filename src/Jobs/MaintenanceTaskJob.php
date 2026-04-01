@@ -413,7 +413,60 @@ class MaintenanceTaskJob implements ShouldQueue
 
     private function dispatchEvent(Run $run, string $event): void
     {
-        // Events dispatched only for terminal/resting statuses per T090
-        // Implemented in Phase 11 (US9)
+        $eventObj = match ($event) {
+            'succeeded' => new \Melassy\LaravelMaintenanceTasks\Events\TaskSucceeded(
+                task_name:   $run->task_name,
+                arguments:   $run->arguments,
+                metadata:    $run->metadata,
+                job_id:      $run->job_id,
+                run_id:      $run->id,
+                time_running: $run->time_running,
+                started_at:  $run->started_at,
+                ended_at:    $run->ended_at,
+            ),
+            'paused' => new \Melassy\LaravelMaintenanceTasks\Events\TaskPaused(
+                task_name:   $run->task_name,
+                arguments:   $run->arguments,
+                metadata:    $run->metadata,
+                job_id:      $run->job_id,
+                run_id:      $run->id,
+                time_running: $run->time_running,
+                started_at:  $run->started_at,
+            ),
+            'cancelled' => new \Melassy\LaravelMaintenanceTasks\Events\TaskCancelled(
+                task_name:   $run->task_name,
+                arguments:   $run->arguments,
+                metadata:    $run->metadata,
+                job_id:      $run->job_id,
+                run_id:      $run->id,
+                time_running: $run->time_running,
+                started_at:  $run->started_at,
+                ended_at:    $run->ended_at,
+            ),
+            'interrupted' => new \Melassy\LaravelMaintenanceTasks\Events\TaskInterrupted(
+                task_name: $run->task_name,
+                arguments: $run->arguments,
+                metadata:  $run->metadata,
+                job_id:    $run->job_id,
+                run_id:    $run->id,
+            ),
+            'errored' => new \Melassy\LaravelMaintenanceTasks\Events\TaskErrored(
+                task_name: $run->task_name,
+                arguments: $run->arguments,
+                metadata:  $run->metadata,
+                job_id:    $run->job_id,
+                run_id:    $run->id,
+                error:     [
+                    'class'     => $run->error_class ?? '',
+                    'message'   => $run->error_message ?? '',
+                    'backtrace' => $run->backtrace ?? [],
+                ],
+            ),
+            default => null,
+        };
+
+        if ($eventObj !== null) {
+            event($eventObj);
+        }
     }
 }

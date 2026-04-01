@@ -39,5 +39,8 @@ class TestCase extends Orchestra
             'database' => ':memory:',
             'prefix'   => '',
         ]);
+
+        // App key required by web middleware (session encryption)
+        config()->set('app.key', 'base64:'.base64_encode(str_repeat('A', 32)));
     }
 }

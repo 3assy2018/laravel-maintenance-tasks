@@ -252,9 +252,13 @@ class Run extends Model
 
         $globalFilters = $this->getGlobalFilteredParams();
 
-        // Resolve task-level parameter masks (if task class available)
+        // Resolve task-level parameter masks (if task class available and is a Task subclass)
         $parameters = [];
-        if (class_exists($this->task_name ?? '')) {
+        if (
+            $this->task_name !== null
+            && class_exists($this->task_name)
+            && is_a($this->task_name, Task::class, true)
+        ) {
             try {
                 $parameters = $this->task_name::taskParameters();
             } catch (\Throwable) {
@@ -292,20 +296,26 @@ class Run extends Model
      */
     public function task(): ?Task
     {
-        if (! class_exists($this->task_name)) {
+        if (
+            $this->task_name === null
+            || ! class_exists($this->task_name)
+            || ! is_a($this->task_name, Task::class, true)
+        ) {
             return null;
         }
 
         try {
             $task = new $this->task_name;
 
-            // Hydrate #[TaskParameter] properties
+            // Hydrate #[TaskParameter] properties with type coercion
             if (! empty($this->arguments)) {
-                $parameters = $this->task_name::taskParameters();
+                $parameters  = $this->task_name::taskParameters();
+                $reflection  = new \ReflectionClass($task);
                 foreach ($this->arguments as $key => $value) {
-                    if (isset($parameters[$key]) && property_exists($task, $key)) {
-                        $task->{$key} = $value;
+                    if (! isset($parameters[$key])) {
+                        continue;
                     }
+                    $task->{$key} = $this->coerceToType($value, $parameters[$key]['type'] ?? null);
                 }
             }
 
@@ -313,6 +323,21 @@ class Run extends Model
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    private function coerceToType(mixed $value, ?string $type): mixed
+    {
+        if ($value === null || $type === null) {
+            return $value;
+        }
+
+        return match ($type) {
+            'int', 'integer' => (int) $value,
+            'float', 'double' => (float) $value,
+            'bool', 'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? (bool) $value,
+            'string' => (string) $value,
+            default => $value,
+        };
     }
 
     // =========================================================================

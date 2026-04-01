@@ -281,7 +281,7 @@ abstract class Task
         $reflection = new ReflectionClass(static::class);
         $parameters = [];
 
-        foreach ($reflection->getProperties() as $property) {
+        foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             $attributes = $property->getAttributes(TaskParameter::class);
             if (empty($attributes)) {
                 continue;
@@ -289,10 +289,25 @@ abstract class Task
 
             $attribute = $attributes[0]->newInstance();
 
+            // Handle named, union, and nullable types safely
+            $refType  = $property->getType();
+            $typeName = null;
+            if ($refType instanceof \ReflectionNamedType) {
+                $typeName = $refType->getName();
+            } elseif ($refType instanceof \ReflectionUnionType) {
+                // Use first non-null named type for form rendering heuristics
+                foreach ($refType->getTypes() as $t) {
+                    if ($t instanceof \ReflectionNamedType && $t->getName() !== 'null') {
+                        $typeName = $t->getName();
+                        break;
+                    }
+                }
+            }
+
             $parameters[$property->getName()] = [
                 'label'      => $attribute->label,
                 'masked'     => $attribute->masked,
-                'type'       => $property->getType()?->getName(),
+                'type'       => $typeName,
                 'default'    => $property->hasDefaultValue() ? $property->getDefaultValue() : null,
                 'hasDefault' => $property->hasDefaultValue(),
             ];

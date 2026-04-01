@@ -1,12 +1,12 @@
 <?php
 
-namespace VendorName\Skeleton;
+namespace Melassy\LaravelMaintenanceTasks;
 
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
-use VendorName\Skeleton\Commands\SkeletonCommand;
+use Melassy\LaravelMaintenanceTasks\Commands\LaravelMaintenanceTasksCommand;
 
-class SkeletonServiceProvider extends PackageServiceProvider
+class LaravelMaintenanceTasksServiceProvider extends PackageServiceProvider
 {
     public function configurePackage(Package $package): void
     {
@@ -16,10 +16,10 @@ class SkeletonServiceProvider extends PackageServiceProvider
          * More info: https://github.com/spatie/laravel-package-tools
          */
         $package
-            ->name('skeleton')
+            ->name('laravel-maintenance-tasks')
             ->hasConfigFile()
             ->hasViews()
-            ->hasMigration('create_migration_table_name_table')
-            ->hasCommand(SkeletonCommand::class);
+            ->hasMigration('create_laravel_maintenance_tasks_table')
+            ->hasCommand(LaravelMaintenanceTasksCommand::class);
     }
 }

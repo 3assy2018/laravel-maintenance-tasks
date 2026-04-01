@@ -1,12 +1,12 @@
 <?php
 
-namespace VendorName\Skeleton\Commands;
+namespace Melassy\LaravelMaintenanceTasks\Commands;
 
 use Illuminate\Console\Command;
 
-class SkeletonCommand extends Command
+class LaravelMaintenanceTasksCommand extends Command
 {
-    public $signature = 'skeleton';
+    public $signature = 'laravel-maintenance-tasks';
 
     public $description = 'My command';
 

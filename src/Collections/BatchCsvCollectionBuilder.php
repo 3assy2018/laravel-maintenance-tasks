@@ -17,11 +17,11 @@ class BatchCsvCollectionBuilder implements CollectionStrategy
 
     public function enumerateItems(?string $cursor): Generator
     {
-        $batch         = [];
-        $lastRowIndex  = null;
+        $batch = [];
+        $lastRowIndex = null;
 
         foreach ($this->inner->enumerateItems($cursor) as [$row, $rowIndex]) {
-            $batch[]      = $row;
+            $batch[] = $row;
             $lastRowIndex = $rowIndex;
 
             if (count($batch) >= $this->batchSize) {

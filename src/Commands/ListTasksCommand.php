@@ -3,6 +3,7 @@
 namespace Melassy\LaravelMaintenanceTasks\Commands;
 
 use Illuminate\Console\Command;
+use Melassy\LaravelMaintenanceTasks\Support\TaskDiscovery;
 
 class ListTasksCommand extends Command
 {
@@ -12,7 +13,19 @@ class ListTasksCommand extends Command
 
     public function handle(): int
     {
-        $this->info('Maintenance tasks list — not yet implemented.');
+        $tasks = TaskDiscovery::allTasks();
+
+        if (empty($tasks)) {
+            $this->info('No maintenance tasks found.');
+
+            return self::SUCCESS;
+        }
+
+        $this->table(
+            ['Task Class'],
+            array_map(fn ($class) => [$class], $tasks)
+        );
+
         return self::SUCCESS;
     }
 }

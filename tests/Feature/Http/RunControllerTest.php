@@ -8,6 +8,7 @@ use Melassy\LaravelMaintenanceTasks\Task;
 class RunControllerTestTask extends Task
 {
     protected bool $noCollection = true;
+
     public function process(): void {}
 }
 
@@ -25,7 +26,7 @@ describe('RunController store', function () {
 
         $this->assertDatabaseHas('maintenance_tasks_runs', [
             'task_name' => RunControllerTestTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         Queue::assertPushed(MaintenanceTaskJob::class);
@@ -41,7 +42,7 @@ describe('RunController pause', function () {
     it('transitions running run to pausing and redirects', function () {
         $run = Run::create([
             'task_name' => RunControllerTestTask::class,
-            'status'    => 'running',
+            'status' => 'running',
         ]);
 
         $this->post(route('maintenance-tasks.runs.pause', [RunControllerTestTask::class, $run->id]))
@@ -56,7 +57,7 @@ describe('RunController cancel', function () {
     it('transitions running run to cancelling and redirects', function () {
         $run = Run::create([
             'task_name' => RunControllerTestTask::class,
-            'status'    => 'running',
+            'status' => 'running',
         ]);
 
         $this->post(route('maintenance-tasks.runs.cancel', [RunControllerTestTask::class, $run->id]))
@@ -71,7 +72,7 @@ describe('RunController resume', function () {
     it('resumes a paused run and redirects', function () {
         $run = Run::create([
             'task_name' => RunControllerTestTask::class,
-            'status'    => 'paused',
+            'status' => 'paused',
         ]);
 
         $this->post(route('maintenance-tasks.runs.resume', [RunControllerTestTask::class, $run->id]))

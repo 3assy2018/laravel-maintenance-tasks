@@ -1,0 +1,79 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-array\<string, string\|null\> and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Collections/CsvCollectionBuilder.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: src/Collections/NullCollectionBuilder.php
+
+		-
+			message: '#^Call to an undefined method Melassy\\LaravelMaintenanceTasks\\Task\:\:process\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Jobs/MaintenanceTaskJob.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Contracts\\Debug\\ExceptionHandler and ''report'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Jobs/MaintenanceTaskJob.php
+
+		-
+			message: '#^Offset ''function'' on array\{function\: string, line\?\: int, file\?\: string, class\?\: class\-string, type\?\: ''\-\>''\|''\:\:'', args\?\: list\<mixed\>, object\?\: object\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Jobs/MaintenanceTaskJob.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between resource and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Jobs/MaintenanceTaskJob.php
+
+		-
+			message: '#^Offset int\<0, 3\> on array\{0\.1, 0\.2, 0\.4, 0\.8, 1\.6\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Models/Run.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Models/Run.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Models/Run.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Models/Run.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Validation\\Rules\\In and ''__toString'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/ViewHelpers.php
+
+		-
+			message: '#^Call to an undefined method Melassy\\LaravelMaintenanceTasks\\Task\:\:process\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Task.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: src/Task.php

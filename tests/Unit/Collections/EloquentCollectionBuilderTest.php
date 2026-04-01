@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Database\Eloquent\Builder;
 use Melassy\LaravelMaintenanceTasks\Collections\EloquentCollectionBuilder;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
 

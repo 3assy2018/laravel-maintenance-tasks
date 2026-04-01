@@ -1,0 +1,20 @@
+<?php
+
+namespace {{ namespace }};
+
+use Melassy\LaravelMaintenanceTasks\Task;
+
+class {{ class }} extends Task
+{
+    public function collection(): mixed
+    {
+        // Return an Eloquent query builder, e.g.:
+        // return \App\Models\User::query();
+        return null;
+    }
+
+    public function process(mixed $item): void
+    {
+        // Process a single item from the collection
+    }
+}

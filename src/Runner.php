@@ -5,7 +5,9 @@ namespace Melassy\LaravelMaintenanceTasks;
 use Closure;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Melassy\LaravelMaintenanceTasks\Events\TaskEnqueued;
 use Melassy\LaravelMaintenanceTasks\Exceptions\EnqueuingException;
 use Melassy\LaravelMaintenanceTasks\Exceptions\TaskNotFoundException;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
@@ -21,7 +23,6 @@ class Runner
      * @param  array  $arguments  Task parameter values keyed by property name
      * @param  array|null  $metadata  Arbitrary JSON-serializable data
      * @param  Closure|null  $beforeEnqueue  Called with Run before dispatching the job
-     * @return Run
      *
      * @throws TaskNotFoundException
      * @throws ValidationException
@@ -75,9 +76,9 @@ class Runner
         // 4. Create Run record
         $run = new Run([
             'task_name' => $name,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ! empty($arguments) ? $arguments : null,
-            'metadata'  => $metadata,
+            'metadata' => $metadata,
         ]);
 
         // 5. Configure JSON cursor if enabled
@@ -87,7 +88,7 @@ class Runner
 
         // 6. Store CSV file if provided
         if ($csvFile !== null) {
-            static::storeCsvFile($run, $csvFile, $name);
+            self::storeCsvFile($run, $csvFile, $name);
         }
 
         $run->save();
@@ -100,7 +101,7 @@ class Runner
         if (method_exists($job, 'getJobId')) {
             $run->job_id = $job->getJobId();
         } else {
-            $run->job_id = (string) \Illuminate\Support\Str::uuid();
+            $run->job_id = (string) Str::uuid();
         }
 
         // 8. Call beforeEnqueue if provided
@@ -121,10 +122,10 @@ class Runner
         }
 
         // 10. Dispatch TaskEnqueued event (T092)
-        event(new \Melassy\LaravelMaintenanceTasks\Events\TaskEnqueued(
+        event(new TaskEnqueued(
             task_name: $run->task_name,
             arguments: $run->arguments,
-            metadata:  $run->metadata,
+            metadata: $run->metadata,
         ));
 
         return $run;
@@ -154,7 +155,10 @@ class Runner
         } catch (Throwable $e) {
             // Rollback status
             $run->status = 'paused'; // best effort
-            try { $run->save(); } catch (Throwable) {}
+            try {
+                $run->save();
+            } catch (Throwable) {
+            }
 
             throw new EnqueuingException(
                 "Failed to re-enqueue job for run #{$run->id}: ".$e->getMessage(),
@@ -176,7 +180,7 @@ class Runner
 
         // Generate storage filename: {ISO8601_timestamp}_{task_name_snake_case}.csv
         $timestamp = now()->toIso8601String();
-        $snakeTask = \Illuminate\Support\Str::snake(class_basename($taskName));
+        $snakeTask = Str::snake(class_basename($taskName));
         $storageName = "{$timestamp}_{$snakeTask}.csv";
 
         $disk = LaravelMaintenanceTasks::storageDisk();

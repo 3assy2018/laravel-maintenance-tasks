@@ -4,6 +4,7 @@ namespace Melassy\LaravelMaintenanceTasks\Collections;
 
 use Generator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class EloquentCollectionBuilder implements CollectionStrategy
 {
@@ -57,7 +58,7 @@ class EloquentCollectionBuilder implements CollectionStrategy
         return (int) $this->query->clone()->count();
     }
 
-    private function fetchBatch(?array $cursorValues): \Illuminate\Support\Collection
+    private function fetchBatch(?array $cursorValues): Collection
     {
         $query = $this->query->clone();
 
@@ -109,6 +110,7 @@ class EloquentCollectionBuilder implements CollectionStrategy
     private function encodeCursor($item): string
     {
         $values = $this->extractCursorValues($item);
+
         return count($values) === 1
             ? (string) $values[0]
             : json_encode($values);
@@ -125,6 +127,7 @@ class EloquentCollectionBuilder implements CollectionStrategy
         }
 
         $decoded = json_decode($cursor, true);
+
         return is_array($decoded) ? $decoded : [$cursor];
     }
 

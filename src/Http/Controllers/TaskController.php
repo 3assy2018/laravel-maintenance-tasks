@@ -4,8 +4,6 @@ namespace Melassy\LaravelMaintenanceTasks\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Melassy\LaravelMaintenanceTasks\Exceptions\TaskNotFoundException;
-use Melassy\LaravelMaintenanceTasks\LaravelMaintenanceTasks;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
 use Melassy\LaravelMaintenanceTasks\Support\RunStatusValidator;
 use Melassy\LaravelMaintenanceTasks\Support\TaskDataIndex;
@@ -42,12 +40,13 @@ class TaskController extends Controller
         $tasks = collect($taskClasses)->map(function (string $class) use ($latestRuns, $activeRuns) {
             // Prefer active run to show as relatedRun, fall back to latest
             $relatedRun = $activeRuns->get($class) ?? $latestRuns->get($class);
+
             return new TaskDataIndex($class, $relatedRun);
         });
 
         $grouped = [
-            'active'    => $tasks->where('category', 'active')->sortBy('name')->values(),
-            'new'       => $tasks->where('category', 'new')->sortBy('name')->values(),
+            'active' => $tasks->where('category', 'active')->sortBy('name')->values(),
+            'new' => $tasks->where('category', 'new')->sortBy('name')->values(),
             'completed' => $tasks->where('category', 'completed')->sortBy('name')->values(),
         ];
 

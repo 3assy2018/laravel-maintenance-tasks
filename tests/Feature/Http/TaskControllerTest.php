@@ -3,11 +3,11 @@
 use Illuminate\Support\Facades\Queue;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
 use Melassy\LaravelMaintenanceTasks\Task;
-use Melassy\LaravelMaintenanceTasks\Support\TaskDiscovery;
 
 class ControllerTestTask extends Task
 {
     protected bool $noCollection = true;
+
     public function process(): void {}
 }
 
@@ -36,7 +36,7 @@ describe('TaskController show', function () {
     it('returns 200 when task has runs', function () {
         Run::create([
             'task_name' => ControllerTestTask::class,
-            'status'    => 'succeeded',
+            'status' => 'succeeded',
         ]);
 
         $this->get(route('maintenance-tasks.show', ControllerTestTask::class))

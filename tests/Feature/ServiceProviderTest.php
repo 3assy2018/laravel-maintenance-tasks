@@ -43,14 +43,14 @@ describe('ServiceProvider registration', function () {
         expect($commands)->toContain('maintenance-tasks:install')
             ->toContain('maintenance-tasks:list')
             ->toContain('maintenance-tasks:run')
-            ->toContain('maintenance-tasks:make-task');
+            ->toContain('make:maintenance-task');
     });
 
     it('loads views under maintenance-tasks namespace', function () {
         // The view factory can resolve the namespace once views exist
         // For now, verify the namespace is registered by checking the view finder
         $finder = app('view')->getFinder();
-        $hints  = $finder->getHints();
+        $hints = $finder->getHints();
 
         expect($hints)->toHaveKey('maintenance-tasks');
     });

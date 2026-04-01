@@ -36,13 +36,13 @@ class TaskDataShow
         $deleted = ! class_exists($taskClass);
 
         // Resolve task instance properties (if class still exists)
-        $csvTask        = false;
+        $csvTask = false;
         $parameterNames = [];
 
         if (! $deleted) {
             try {
-                $instance       = app()->make($taskClass);
-                $csvTask        = $instance->isCsvCollection();
+                $instance = app()->make($taskClass);
+                $csvTask = $instance->isCsvCollection();
                 $parameterNames = $taskClass::taskParameterNames();
             } catch (\Throwable) {
                 // Graceful fallback
@@ -54,7 +54,7 @@ class TaskDataShow
         if (! $deleted) {
             try {
                 $reflection = new ReflectionClass($taskClass);
-                $file       = $reflection->getFileName();
+                $file = $reflection->getFileName();
                 if ($file !== false && is_readable($file)) {
                     $code = file_get_contents($file);
                 }
@@ -70,7 +70,7 @@ class TaskDataShow
             ->get();
 
         // Completed runs (paginated)
-        $runsPage     = RunsPage::forTask($taskClass, $cursor);
+        $runsPage = RunsPage::forTask($taskClass, $cursor);
         $completedRuns = $runsPage->records;
 
         return new self(

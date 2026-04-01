@@ -3,6 +3,7 @@
 namespace Melassy\LaravelMaintenanceTasks;
 
 use Closure;
+use Illuminate\Routing\Controller;
 
 class LaravelMaintenanceTasks
 {
@@ -18,7 +19,7 @@ class LaravelMaintenanceTasks
 
     public static function parentController(): string
     {
-        return config('maintenance-tasks.parent_controller', \Illuminate\Routing\Controller::class);
+        return config('maintenance-tasks.parent_controller', Controller::class);
     }
 
     public static function path(): string
@@ -79,6 +80,7 @@ class LaravelMaintenanceTasks
     public static function metadata(): ?Closure
     {
         $value = config('maintenance-tasks.metadata');
+
         return $value instanceof Closure ? $value : null;
     }
 }

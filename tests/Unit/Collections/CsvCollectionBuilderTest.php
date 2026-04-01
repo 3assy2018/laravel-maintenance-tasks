@@ -7,12 +7,13 @@ function makeCsvStream(string $content): mixed
     $stream = fopen('php://memory', 'r+');
     fwrite($stream, $content);
     rewind($stream);
+
     return $stream;
 }
 
 describe('CsvCollectionBuilder row iteration', function () {
     it('yields all rows as associative arrays', function () {
-        $csv    = "name,age\nAlice,30\nBob,25\n";
+        $csv = "name,age\nAlice,30\nBob,25\n";
         $stream = makeCsvStream($csv);
 
         $builder = new CsvCollectionBuilder($stream);
@@ -24,7 +25,7 @@ describe('CsvCollectionBuilder row iteration', function () {
     });
 
     it('yields 1-based row index as cursor', function () {
-        $csv    = "a,b\nx,1\ny,2\nz,3\n";
+        $csv = "a,b\nx,1\ny,2\nz,3\n";
         $stream = makeCsvStream($csv);
 
         $builder = new CsvCollectionBuilder($stream);
@@ -34,7 +35,7 @@ describe('CsvCollectionBuilder row iteration', function () {
     });
 
     it('resumes from cursor (skips already-processed rows)', function () {
-        $csv    = "col\nrow1\nrow2\nrow3\n";
+        $csv = "col\nrow1\nrow2\nrow3\n";
         $stream = makeCsvStream($csv);
 
         $builder = new CsvCollectionBuilder($stream);
@@ -47,7 +48,7 @@ describe('CsvCollectionBuilder row iteration', function () {
     });
 
     it('returns row count excluding header', function () {
-        $csv    = "h1,h2\na,b\nc,d\ne,f\n";
+        $csv = "h1,h2\na,b\nc,d\ne,f\n";
         $stream = makeCsvStream($csv);
 
         $builder = new CsvCollectionBuilder($stream);
@@ -55,7 +56,7 @@ describe('CsvCollectionBuilder row iteration', function () {
     });
 
     it('handles empty CSV (header only)', function () {
-        $csv    = "name,age\n";
+        $csv = "name,age\n";
         $stream = makeCsvStream($csv);
 
         $builder = new CsvCollectionBuilder($stream);
@@ -65,7 +66,7 @@ describe('CsvCollectionBuilder row iteration', function () {
     });
 
     it('respects custom separator option', function () {
-        $csv    = "a;b\n1;2\n";
+        $csv = "a;b\n1;2\n";
         $stream = makeCsvStream($csv);
 
         $builder = new CsvCollectionBuilder($stream, ['separator' => ';']);

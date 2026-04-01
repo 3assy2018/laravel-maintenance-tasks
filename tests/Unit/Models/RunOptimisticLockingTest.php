@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Melassy\LaravelMaintenanceTasks\Exceptions\StaleObjectException;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
 
@@ -57,14 +58,14 @@ describe('Run optimistic locking', function () {
 
         // We'll use DB::listen as a lightweight hook: after each SELECT on our
         // run row, bump the lock_version in the DB to ensure our next UPDATE fails.
-        \Illuminate\Support\Facades\DB::listen(function ($query) use ($runId, &$callCount) {
+        DB::listen(function ($query) use ($runId, &$callCount) {
             if (
                 str_contains($query->sql, 'maintenance_tasks_runs')
                 && str_contains($query->sql, 'select')
                 && $callCount < 10
             ) {
                 $callCount++;
-                \Illuminate\Support\Facades\DB::table('maintenance_tasks_runs')
+                DB::table('maintenance_tasks_runs')
                     ->where('id', $runId)
                     ->increment('lock_version');
             }
@@ -80,8 +81,8 @@ describe('Run optimistic locking', function () {
     })->skip('Requires DB listener which may be slow; tested via unit assertion below');
 
     it('StaleObjectException is a RuntimeException with correct message format', function () {
-        $ex = new StaleObjectException("Optimistic locking failed for Run #5 after 5 attempts.");
-        expect($ex)->toBeInstanceOf(\RuntimeException::class)
+        $ex = new StaleObjectException('Optimistic locking failed for Run #5 after 5 attempts.');
+        expect($ex)->toBeInstanceOf(RuntimeException::class)
             ->and($ex->getMessage())->toContain('Optimistic locking');
     });
 

@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
-use Melassy\LaravelMaintenanceTasks\Events\TaskCancelled;
 use Melassy\LaravelMaintenanceTasks\Events\TaskEnqueued;
 use Melassy\LaravelMaintenanceTasks\Events\TaskErrored;
 use Melassy\LaravelMaintenanceTasks\Events\TaskInterrupted;
@@ -16,16 +15,19 @@ use Melassy\LaravelMaintenanceTasks\Task;
 class EventTestTask extends Task
 {
     protected bool $noCollection = true;
+
     protected int|float $statusReloadFrequency = 0;
+
     public function process(): void {}
 }
 
 class EventErrorTask extends Task
 {
     protected bool $noCollection = true;
+
     public function process(): void
     {
-        throw new \RuntimeException('event error');
+        throw new RuntimeException('event error');
     }
 }
 
@@ -56,8 +58,7 @@ describe('TaskSucceeded event', function () {
         $run = Run::create(['task_name' => EventTestTask::class, 'status' => 'enqueued']);
         (new MaintenanceTaskJob($run->id))->handle();
 
-        Event::assertDispatched(TaskSucceeded::class, fn ($e) =>
-            $e->task_name === EventTestTask::class && $e->run_id === $run->id
+        Event::assertDispatched(TaskSucceeded::class, fn ($e) => $e->task_name === EventTestTask::class && $e->run_id === $run->id
         );
     });
 });
@@ -71,13 +72,13 @@ describe('TaskPaused event', function () {
         // We need to set status to pausing in DB while job runs — but since it's synchronous in tests,
         // we can just verify the event structure is correct by checking the event class
         $pausedEvent = new TaskPaused(
-            task_name:   EventTestTask::class,
-            arguments:   null,
-            metadata:    null,
-            job_id:      null,
-            run_id:      $run->id,
+            task_name: EventTestTask::class,
+            arguments: null,
+            metadata: null,
+            job_id: null,
+            run_id: $run->id,
             time_running: 0.0,
-            started_at:  null,
+            started_at: null,
         );
 
         expect($pausedEvent->task_name)->toBe(EventTestTask::class)
@@ -90,8 +91,7 @@ describe('TaskErrored event', function () {
         $run = Run::create(['task_name' => EventErrorTask::class, 'status' => 'enqueued']);
         (new MaintenanceTaskJob($run->id))->handle();
 
-        Event::assertDispatched(TaskErrored::class, fn ($e) =>
-            $e->task_name === EventErrorTask::class
+        Event::assertDispatched(TaskErrored::class, fn ($e) => $e->task_name === EventErrorTask::class
             && $e->run_id === $run->id
             && isset($e->error['class'])
             && $e->error['message'] === 'event error'

@@ -28,7 +28,7 @@ describe('Run model casts', function () {
     it('casts arguments as array', function () {
         $run = Run::create([
             'task_name' => 'TestTask',
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ['key' => 'value'],
         ]);
 
@@ -45,7 +45,7 @@ describe('Run model casts', function () {
     it('casts backtrace as array', function () {
         $run = Run::create([
             'task_name' => 'TestTask',
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'backtrace' => ['line 1', 'line 2'],
         ]);
         $run->refresh();

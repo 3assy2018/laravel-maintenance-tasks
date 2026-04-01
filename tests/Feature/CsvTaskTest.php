@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +23,8 @@ class CsvTestTask extends Task
 class BatchCsvTestTask extends Task
 {
     protected bool $csvCollection = true;
-    protected int $csvBatchSize   = 2;
+
+    protected int $csvBatchSize = 2;
 
     public static array $processedBatches = [];
 
@@ -37,6 +37,7 @@ class BatchCsvTestTask extends Task
 class NonCsvTask extends Task
 {
     protected bool $noCollection = true;
+
     public function process(): void {}
 }
 

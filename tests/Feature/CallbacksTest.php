@@ -11,7 +11,7 @@ class AfterStartCallbackTask extends Task
 
     public static array $called = [];
 
-    public function __construct()
+    protected static function boot(): void
     {
         static::afterStart(function () {
             static::$called[] = 'afterStart';
@@ -27,7 +27,7 @@ class AfterCompleteCallbackTask extends Task
 
     public static array $called = [];
 
-    public function __construct()
+    protected static function boot(): void
     {
         static::afterComplete(function () {
             static::$called[] = 'afterComplete';
@@ -43,7 +43,7 @@ class AfterErrorCallbackTask extends Task
 
     public static ?string $errorCaught = null;
 
-    public function __construct()
+    protected static function boot(): void
     {
         static::afterError(function () {
             static::$errorCaught = 'afterError fired';
@@ -52,7 +52,7 @@ class AfterErrorCallbackTask extends Task
 
     public function process(): void
     {
-        throw new \RuntimeException('Task error');
+        throw new RuntimeException('Task error');
     }
 }
 
@@ -62,10 +62,10 @@ class SuppressCallbackTask extends Task
 
     public static bool $ran = false;
 
-    public function __construct()
+    protected static function boot(): void
     {
         static::afterComplete(function () {
-            throw new \RuntimeException('Callback error');
+            throw new RuntimeException('Callback error');
         });
     }
 

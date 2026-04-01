@@ -3,7 +3,9 @@
 namespace Melassy\LaravelMaintenanceTasks\Jobs;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -12,10 +14,16 @@ use Melassy\LaravelMaintenanceTasks\Collections\BatchCsvCollectionBuilder;
 use Melassy\LaravelMaintenanceTasks\Collections\CollectionStrategy;
 use Melassy\LaravelMaintenanceTasks\Collections\CsvCollectionBuilder;
 use Melassy\LaravelMaintenanceTasks\Collections\EloquentCollectionBuilder;
+use Melassy\LaravelMaintenanceTasks\Collections\NoCollectionBuilder;
 use Melassy\LaravelMaintenanceTasks\Collections\NullCollectionBuilder;
+use Melassy\LaravelMaintenanceTasks\Events\TaskCancelled;
+use Melassy\LaravelMaintenanceTasks\Events\TaskErrored;
+use Melassy\LaravelMaintenanceTasks\Events\TaskInterrupted;
+use Melassy\LaravelMaintenanceTasks\Events\TaskPaused;
+use Melassy\LaravelMaintenanceTasks\Events\TaskSucceeded;
+use Melassy\LaravelMaintenanceTasks\Exceptions\HandledTaskException;
 use Melassy\LaravelMaintenanceTasks\LaravelMaintenanceTasks;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
-use Melassy\LaravelMaintenanceTasks\Support\RunStatusValidator;
 use Melassy\LaravelMaintenanceTasks\Support\Ticker;
 use Melassy\LaravelMaintenanceTasks\Task;
 use Throwable;
@@ -58,6 +66,7 @@ class MaintenanceTaskJob implements ShouldQueue
 
         if ($task === null) {
             $this->failRun($run, new \RuntimeException("Task class '{$run->task_name}' not found."));
+
             return;
         }
 
@@ -126,6 +135,7 @@ class MaintenanceTaskJob implements ShouldQueue
                     $run->save();
                     $this->dispatchEvent($run, 'paused');
                     $this->invokeCallbacks($task, 'afterPause');
+
                     return;
                 }
 
@@ -137,6 +147,7 @@ class MaintenanceTaskJob implements ShouldQueue
                     $run->save();
                     $this->dispatchEvent($run, 'cancelled');
                     $this->invokeCallbacks($task, 'afterCancel');
+
                     return;
                 }
             }
@@ -151,6 +162,7 @@ class MaintenanceTaskJob implements ShouldQueue
                 $this->invokeCallbacks($task, 'afterInterrupt');
                 // Dispatch new job to continue
                 static::dispatch($this->runId)->onQueue($this->queue);
+
                 return;
             }
         }
@@ -183,6 +195,7 @@ class MaintenanceTaskJob implements ShouldQueue
                 if ($e instanceof $handler['exception']) {
                     ($handler['handler'])($e);
                     $ticker->tick();
+
                     return;
                 }
             }
@@ -193,6 +206,7 @@ class MaintenanceTaskJob implements ShouldQueue
                 if ($e instanceof $exClass) {
                     $this->reportException($e, $run, $item, true);
                     $ticker->tick();
+
                     return;
                 }
             }
@@ -202,30 +216,39 @@ class MaintenanceTaskJob implements ShouldQueue
         }
     }
 
-    private function resolveStrategy(Task $task, Run $run): \Melassy\LaravelMaintenanceTasks\Collections\CollectionStrategy
+    private function resolveStrategy(Task $task, Run $run): CollectionStrategy
     {
         if ($task->isCsvCollection()) {
             return $this->resolveCsvStrategy($task, $run);
         }
 
         if ($task->isNoCollection()) {
-            return new \Melassy\LaravelMaintenanceTasks\Collections\NoCollectionBuilder;
+            return new NoCollectionBuilder;
         }
 
         // Try custom enumeratorBuilder
         $generator = $task->enumeratorBuilder($run->cursor);
         if ($generator !== null) {
-            return new class($generator) implements \Melassy\LaravelMaintenanceTasks\Collections\CollectionStrategy {
+            return new class($generator) implements CollectionStrategy
+            {
                 public function __construct(private readonly \Generator $gen) {}
-                public function enumerateItems(?string $cursor): \Generator { yield from $this->gen; }
-                public function count(): ?int { return null; }
+
+                public function enumerateItems(?string $cursor): \Generator
+                {
+                    yield from $this->gen;
+                }
+
+                public function count(): ?int
+                {
+                    return null;
+                }
             };
         }
 
         // Eloquent collection
         $collection = $task->collection();
 
-        if ($collection instanceof \Illuminate\Database\Eloquent\Builder) {
+        if ($collection instanceof Builder) {
             return new EloquentCollectionBuilder(
                 $collection,
                 batchSize: $task->getCollectionBatchSize(),
@@ -244,7 +267,7 @@ class MaintenanceTaskJob implements ShouldQueue
             return new NullCollectionBuilder;
         }
 
-        $disk   = LaravelMaintenanceTasks::storageDisk();
+        $disk = LaravelMaintenanceTasks::storageDisk();
         $stream = Storage::disk($disk)->readStream($csvPath);
 
         if ($stream === null || $stream === false) {
@@ -252,7 +275,7 @@ class MaintenanceTaskJob implements ShouldQueue
         }
 
         $parserOptions = $task->getCsvParserOptions();
-        $csvBuilder    = new CsvCollectionBuilder($stream, $parserOptions);
+        $csvBuilder = new CsvCollectionBuilder($stream, $parserOptions);
 
         $batchSize = $task->getCsvBatchSize();
         if ($batchSize > 1) {
@@ -276,6 +299,7 @@ class MaintenanceTaskJob implements ShouldQueue
                 $run->save();
 
                 $this->dispatchEvent($run, 'interrupted');
+                $this->invokeCallbacks($task, 'afterInterrupt');
                 static::dispatch($this->runId)
                     ->onQueue($this->queue)
                     ->delay(now()->addSeconds($backoff));
@@ -340,24 +364,24 @@ class MaintenanceTaskJob implements ShouldQueue
     private function reportException(Throwable $e, Run $run, mixed $item, bool $asHandled): void
     {
         $context = [
-            'task_name'   => $run->task_name,
-            'run_id'      => $run->id,
-            'started_at'  => $run->started_at,
-            'ended_at'    => $run->ended_at,
-            'tick_count'  => $run->tick_count,
+            'task_name' => $run->task_name,
+            'run_id' => $run->id,
+            'started_at' => $run->started_at,
+            'ended_at' => $run->ended_at,
+            'tick_count' => $run->tick_count,
             'errored_element' => $item,
         ];
 
         try {
-            /** @var \Illuminate\Contracts\Debug\ExceptionHandler $handler */
-            $handler = app(\Illuminate\Contracts\Debug\ExceptionHandler::class);
+            /** @var ExceptionHandler $handler */
+            $handler = app(ExceptionHandler::class);
 
             if (method_exists($handler, 'report')) {
                 if ($asHandled) {
                     // Report as already handled — won't trigger unhandled-exception alerts
                     // in tools like Sentry (uses withoutContext for some integrations)
                     $handler->report(
-                        new \Melassy\LaravelMaintenanceTasks\Exceptions\HandledTaskException($e, $context)
+                        new HandledTaskException($e, $context)
                     );
                 } else {
                     $handler->report($e);
@@ -414,51 +438,51 @@ class MaintenanceTaskJob implements ShouldQueue
     private function dispatchEvent(Run $run, string $event): void
     {
         $eventObj = match ($event) {
-            'succeeded' => new \Melassy\LaravelMaintenanceTasks\Events\TaskSucceeded(
-                task_name:   $run->task_name,
-                arguments:   $run->arguments,
-                metadata:    $run->metadata,
-                job_id:      $run->job_id,
-                run_id:      $run->id,
-                time_running: $run->time_running,
-                started_at:  $run->started_at,
-                ended_at:    $run->ended_at,
-            ),
-            'paused' => new \Melassy\LaravelMaintenanceTasks\Events\TaskPaused(
-                task_name:   $run->task_name,
-                arguments:   $run->arguments,
-                metadata:    $run->metadata,
-                job_id:      $run->job_id,
-                run_id:      $run->id,
-                time_running: $run->time_running,
-                started_at:  $run->started_at,
-            ),
-            'cancelled' => new \Melassy\LaravelMaintenanceTasks\Events\TaskCancelled(
-                task_name:   $run->task_name,
-                arguments:   $run->arguments,
-                metadata:    $run->metadata,
-                job_id:      $run->job_id,
-                run_id:      $run->id,
-                time_running: $run->time_running,
-                started_at:  $run->started_at,
-                ended_at:    $run->ended_at,
-            ),
-            'interrupted' => new \Melassy\LaravelMaintenanceTasks\Events\TaskInterrupted(
+            'succeeded' => new TaskSucceeded(
                 task_name: $run->task_name,
                 arguments: $run->arguments,
-                metadata:  $run->metadata,
-                job_id:    $run->job_id,
-                run_id:    $run->id,
+                metadata: $run->metadata,
+                job_id: $run->job_id,
+                run_id: $run->id,
+                time_running: $run->time_running,
+                started_at: $run->started_at,
+                ended_at: $run->ended_at,
             ),
-            'errored' => new \Melassy\LaravelMaintenanceTasks\Events\TaskErrored(
+            'paused' => new TaskPaused(
                 task_name: $run->task_name,
                 arguments: $run->arguments,
-                metadata:  $run->metadata,
-                job_id:    $run->job_id,
-                run_id:    $run->id,
-                error:     [
-                    'class'     => $run->error_class ?? '',
-                    'message'   => $run->error_message ?? '',
+                metadata: $run->metadata,
+                job_id: $run->job_id,
+                run_id: $run->id,
+                time_running: $run->time_running,
+                started_at: $run->started_at,
+            ),
+            'cancelled' => new TaskCancelled(
+                task_name: $run->task_name,
+                arguments: $run->arguments,
+                metadata: $run->metadata,
+                job_id: $run->job_id,
+                run_id: $run->id,
+                time_running: $run->time_running,
+                started_at: $run->started_at,
+                ended_at: $run->ended_at,
+            ),
+            'interrupted' => new TaskInterrupted(
+                task_name: $run->task_name,
+                arguments: $run->arguments,
+                metadata: $run->metadata,
+                job_id: $run->job_id,
+                run_id: $run->id,
+            ),
+            'errored' => new TaskErrored(
+                task_name: $run->task_name,
+                arguments: $run->arguments,
+                metadata: $run->metadata,
+                job_id: $run->job_id,
+                run_id: $run->id,
+                error: [
+                    'class' => $run->error_class ?? '',
+                    'message' => $run->error_message ?? '',
                     'backtrace' => $run->backtrace ?? [],
                 ],
             ),

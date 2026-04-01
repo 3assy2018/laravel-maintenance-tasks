@@ -1,0 +1,7 @@
+<?php
+
+use {{ namespace }}\{{ class }};
+
+it('{{ class }} can be instantiated', function () {
+    expect(new {{ class }})->toBeInstanceOf({{ class }}::class);
+});

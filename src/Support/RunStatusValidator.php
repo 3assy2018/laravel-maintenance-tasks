@@ -22,15 +22,15 @@ class RunStatusValidator
      * Valid transitions: from => [to, ...]
      */
     private const TRANSITIONS = [
-        'enqueued'    => ['running', 'cancelling'],
-        'running'     => ['pausing', 'cancelling', 'interrupted', 'succeeded', 'errored'],
-        'pausing'     => ['paused', 'cancelling'],
-        'paused'      => ['enqueued', 'cancelling'],
-        'cancelling'  => ['cancelled'],
-        'cancelled'   => [],
+        'enqueued' => ['running', 'cancelling'],
+        'running' => ['pausing', 'cancelling', 'interrupted', 'succeeded', 'errored'],
+        'pausing' => ['paused', 'cancelling'],
+        'paused' => ['enqueued', 'cancelling'],
+        'cancelling' => ['cancelled'],
+        'cancelled' => [],
         'interrupted' => ['running', 'cancelling'],
-        'succeeded'   => [],
-        'errored'     => ['enqueued'],
+        'succeeded' => [],
+        'errored' => ['enqueued'],
     ];
 
     public static function isValidTransition(string $from, string $to): bool

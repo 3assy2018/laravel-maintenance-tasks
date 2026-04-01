@@ -2,6 +2,7 @@
 
 namespace Melassy\LaravelMaintenanceTasks\Support;
 
+use Composer\Autoload\ClassLoader;
 use Melassy\LaravelMaintenanceTasks\LaravelMaintenanceTasks;
 use Melassy\LaravelMaintenanceTasks\Task;
 use ReflectionClass;
@@ -123,11 +124,11 @@ class TaskDiscovery
         return $class;
     }
 
-    private static function getComposerLoader(): ?\Composer\Autoload\ClassLoader
+    private static function getComposerLoader(): ?ClassLoader
     {
         // The Composer autoloader is typically the first registered spl autoload function
         foreach (spl_autoload_functions() as $function) {
-            if (is_array($function) && $function[0] instanceof \Composer\Autoload\ClassLoader) {
+            if (is_array($function) && $function[0] instanceof ClassLoader) {
                 return $function[0];
             }
         }

@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Routing\Controller;
+
 return [
 
     /*
@@ -24,7 +26,7 @@ return [
     |--------------------------------------------------------------------------
     | Base controller class that web controllers extend.
     */
-    'parent_controller' => \Illuminate\Routing\Controller::class,
+    'parent_controller' => Controller::class,
 
     /*
     |--------------------------------------------------------------------------

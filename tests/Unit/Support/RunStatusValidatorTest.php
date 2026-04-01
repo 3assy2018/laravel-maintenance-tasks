@@ -53,7 +53,7 @@ describe('RunStatusValidator invalid transitions', function () {
 describe('RunStatusValidator assertValidTransition', function () {
     it('throws on invalid transition', function () {
         expect(fn () => RunStatusValidator::assertValidTransition('succeeded', 'running'))
-            ->toThrow(\InvalidArgumentException::class);
+            ->toThrow(InvalidArgumentException::class);
     });
 
     it('does not throw on valid transition', function () {

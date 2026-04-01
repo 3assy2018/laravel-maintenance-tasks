@@ -5,8 +5,8 @@ namespace Melassy\LaravelMaintenanceTasks\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\QueryException;
 use Melassy\LaravelMaintenanceTasks\Exceptions\StaleObjectException;
+use Melassy\LaravelMaintenanceTasks\Jobs\MaintenanceTaskJob;
 use Melassy\LaravelMaintenanceTasks\Support\RunStatusValidator;
 use Melassy\LaravelMaintenanceTasks\Task;
 
@@ -55,24 +55,24 @@ class Run extends Model
     ];
 
     protected $attributes = [
-        'status'         => 'enqueued',
+        'status' => 'enqueued',
         'cursor_is_json' => false,
-        'tick_count'     => 0,
-        'time_running'   => 0.0,
-        'lock_version'   => 0,
+        'tick_count' => 0,
+        'time_running' => 0.0,
+        'lock_version' => 0,
     ];
 
     protected $casts = [
         'cursor_is_json' => 'boolean',
-        'tick_count'     => 'integer',
-        'tick_total'     => 'integer',
-        'time_running'   => 'float',
-        'started_at'     => 'datetime',
-        'ended_at'       => 'datetime',
-        'backtrace'      => 'array',
-        'arguments'      => 'array',
-        'metadata'       => 'array',
-        'lock_version'   => 'integer',
+        'tick_count' => 'integer',
+        'tick_total' => 'integer',
+        'time_running' => 'float',
+        'started_at' => 'datetime',
+        'ended_at' => 'datetime',
+        'backtrace' => 'array',
+        'arguments' => 'array',
+        'metadata' => 'array',
+        'lock_version' => 'integer',
     ];
 
     // =========================================================================
@@ -125,13 +125,14 @@ class Run extends Model
                     $this->setAttribute($key, $value);
                 }
                 $this->syncOriginal();
+
                 return true;
             }
 
             // Zero rows updated — another process changed the record
             if ($attempt >= self::MAX_LOCK_RETRIES - 1) {
                 throw new StaleObjectException(
-                    "Optimistic locking failed for Run #{$this->id} after ".self::MAX_LOCK_RETRIES." attempts."
+                    "Optimistic locking failed for Run #{$this->id} after ".self::MAX_LOCK_RETRIES.' attempts.'
                 );
             }
 
@@ -309,8 +310,8 @@ class Run extends Model
 
             // Hydrate #[TaskParameter] properties with type coercion
             if (! empty($this->arguments)) {
-                $parameters  = $this->task_name::taskParameters();
-                $reflection  = new \ReflectionClass($task);
+                $parameters = $this->task_name::taskParameters();
+                $reflection = new \ReflectionClass($task);
                 foreach ($this->arguments as $key => $value) {
                     if (! isset($parameters[$key])) {
                         continue;
@@ -360,7 +361,7 @@ class Run extends Model
         $this->save();
 
         // Dispatch new job (job class read from config)
-        $jobClass = config('maintenance-tasks.job', \Melassy\LaravelMaintenanceTasks\Jobs\MaintenanceTaskJob::class);
+        $jobClass = config('maintenance-tasks.job', MaintenanceTaskJob::class);
         dispatch(new $jobClass($this->id));
 
         return $this;

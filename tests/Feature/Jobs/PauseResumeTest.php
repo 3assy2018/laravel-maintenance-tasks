@@ -1,8 +1,8 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Melassy\LaravelMaintenanceTasks\Jobs\MaintenanceTaskJob;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
-use Melassy\LaravelMaintenanceTasks\Runner;
 use Melassy\LaravelMaintenanceTasks\Task;
 
 // A task that pauses itself after 1 item by flagging the run
@@ -27,7 +27,7 @@ class PausableTask extends Task
             Run::query()
                 ->where('task_name', static::class)
                 ->where('status', 'running')
-                ->update(['status' => 'pausing', 'lock_version' => \Illuminate\Support\Facades\DB::raw('lock_version + 1')]);
+                ->update(['status' => 'pausing', 'lock_version' => DB::raw('lock_version + 1')]);
         }
     }
 }
@@ -47,7 +47,7 @@ describe('Pause/Resume transitions', function () {
 
         $taskRun = Run::create([
             'task_name' => PausableTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
@@ -62,7 +62,7 @@ describe('Pause/Resume transitions', function () {
 
         $taskRun = Run::create([
             'task_name' => PausableTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
@@ -76,14 +76,14 @@ describe('Cancel transitions', function () {
     it('transitions to cancelled when cancelling status detected', function () {
         $taskRun = Run::create([
             'task_name' => PausableTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         // Immediately set to cancelling (simulates external cancel)
         $taskRun->status = 'running'; // job will pick this up
         Run::query()->where('id', $taskRun->id)->update([
-            'status'       => 'cancelling',
-            'lock_version' => \Illuminate\Support\Facades\DB::raw('lock_version + 1'),
+            'status' => 'cancelling',
+            'lock_version' => DB::raw('lock_version + 1'),
         ]);
 
         // Reload so our run has status=cancelling

@@ -1,0 +1,15 @@
+<?php
+
+namespace {{ namespace }};
+
+use Melassy\LaravelMaintenanceTasks\Task;
+
+class {{ class }} extends Task
+{
+    protected bool $csvCollection = true;
+
+    public function process(array $row): void
+    {
+        // Process a single CSV row (associative array keyed by header)
+    }
+}

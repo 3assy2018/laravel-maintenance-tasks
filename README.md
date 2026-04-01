@@ -1,60 +1,243 @@
-# A PHP/Laravel Port of Shopify/maintenance_tasks package
+# Laravel Maintenance Tasks
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/melassy/laravel-maintenance-tasks.svg?style=flat-square)](https://packagist.org/packages/melassy/laravel-maintenance-tasks)
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/melassy/laravel-maintenance-tasks/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/melassy/laravel-maintenance-tasks/actions?query=workflow%3Arun-tests+branch%3Amain)
-[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/melassy/laravel-maintenance-tasks/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/melassy/laravel-maintenance-tasks/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
 [![Total Downloads](https://img.shields.io/packagist/dt/melassy/laravel-maintenance-tasks.svg?style=flat-square)](https://packagist.org/packages/melassy/laravel-maintenance-tasks)
 
-This is where your description should go. Limit it to a paragraph or two. Consider adding a small example.
+A PHP/Laravel port of Shopify's [maintenance_tasks](https://github.com/Shopify/maintenance_tasks) Ruby on Rails gem.
 
-## Support us
+Run long-running data migrations and maintenance operations safely on production — with pause, resume, cancel, progress tracking, and a built-in web UI.
 
-[<img src="https://github-ads.s3.eu-central-1.amazonaws.com/laravel-maintenance-tasks.jpg?t=1" width="419px" />](https://spatie.be/github-ad-click/laravel-maintenance-tasks)
+---
 
-We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
+## Features
 
-We highly appreciate you sending us a postcard from your hometown, mentioning which of our package(s) you are using. You'll find our address on [our contact page](https://spatie.be/about-us). We publish all received postcards on [our virtual postcard wall](https://spatie.be/open-source/postcards).
+- **Web UI** — Dashboard listing all tasks by status (active / new / completed), detail pages with real-time progress auto-refresh
+- **5 collection strategies** — Eloquent queries, CSV file uploads, batched CSV, no-collection (single execution), custom generators
+- **Pause / Resume / Cancel** — Signal the job mid-run; cursor is preserved so work resumes exactly where it left off
+- **Task parameters** — Declare typed inputs with `#[TaskParameter]`, rendered as form fields in the UI, validated via `rules()`
+- **Lifecycle callbacks** — `afterStart`, `afterPause`, `afterInterrupt`, `afterCancel`, `afterComplete`, `afterError`
+- **Events** — `TaskEnqueued`, `TaskSucceeded`, `TaskPaused`, `TaskCancelled`, `TaskInterrupted`, `TaskErrored`
+- **Throttling** — `throttleOn()` pauses iteration and re-enqueues with backoff when a condition is true
+- **Error handling** — `reportOn()` and `rescueFrom()` for per-exception handling; full backtrace persisted
+- **Artisan commands** — `maintenance-tasks:install`, `maintenance-tasks:list`, `maintenance-tasks:run`, `make:maintenance-task`
+- **Code generation** — Scaffold task classes and companion test files from stubs
+
+---
 
 ## Installation
 
-You can install the package via composer:
-
 ```bash
 composer require melassy/laravel-maintenance-tasks
+php artisan maintenance-tasks:install
 ```
 
-You can publish and run the migrations with:
+The install command publishes the config file, migration, and runs the migration automatically.
+
+---
+
+## Creating a Task
 
 ```bash
-php artisan vendor:publish --tag="laravel-maintenance-tasks-migrations"
-php artisan migrate
+php artisan make:maintenance-task UpdateUserEmails
 ```
 
-You can publish the config file with:
+Edit the generated `app/Tasks/Maintenance/UpdateUserEmails.php`:
 
+```php
+namespace App\Tasks\Maintenance;
+
+use App\Models\User;
+use Melassy\LaravelMaintenanceTasks\Task;
+use Melassy\LaravelMaintenanceTasks\TaskParameter;
+
+class UpdateUserEmails extends Task
+{
+    #[TaskParameter(label: 'Domain suffix')]
+    public string $domain = 'example.com';
+
+    public function collection(): mixed
+    {
+        return User::query();
+    }
+
+    public function process(mixed $user): void
+    {
+        $user->update(['email' => str_replace('@old.com', "@{$this->domain}", $user->email)]);
+    }
+}
+```
+
+---
+
+## Running Tasks
+
+**Web UI**: visit `/maintenance-tasks` in your browser.
+
+**CLI**:
 ```bash
-php artisan vendor:publish --tag="laravel-maintenance-tasks-config"
+php artisan maintenance-tasks:run "App\Tasks\Maintenance\UpdateUserEmails" --arguments=domain:new.com
 ```
 
-This is the contents of the published config file:
+**Programmatic**:
+```php
+use Melassy\LaravelMaintenanceTasks\Runner;
+
+$run = Runner::run(
+    name: UpdateUserEmails::class,
+    arguments: ['domain' => 'new.com'],
+);
+```
+
+---
+
+## Collection Strategies
+
+### Eloquent (default)
+Return a query builder from `collection()`:
+```php
+public function collection(): mixed
+{
+    return User::where('active', true)->orderBy('id');
+}
+
+public function process(mixed $user): void { /* ... */ }
+```
+
+### CSV
+```bash
+php artisan make:maintenance-task ImportOrders --csv
+```
+```php
+protected bool $csvCollection = true;
+
+public function process(array $row): void
+{
+    Order::create(['ref' => $row['reference'], 'total' => $row['total']]);
+}
+```
+Upload via CLI: `maintenance-tasks:run ImportOrders --csv=orders.csv`
+
+### No-Collection
+```bash
+php artisan make:maintenance-task RebuildSearchIndex --no-collection
+```
+```php
+protected bool $noCollection = true;
+
+public function process(): void
+{
+    Artisan::call('search:reindex');
+}
+```
+
+### Custom Generator
+```php
+public function enumeratorBuilder(?string $cursor): Generator
+{
+    $offset = $cursor ? (int) $cursor : 0;
+    $batch  = DB::table('events')->offset($offset)->limit(500)->get();
+
+    foreach ($batch as $i => $row) {
+        yield [$row, (string) ($offset + $i + 1)];
+    }
+}
+```
+
+---
+
+## Throttling
+
+Pause iteration when a condition is met and re-enqueue after a backoff:
+
+```php
+protected static function boot(): void
+{
+    static::throttleOn(fn () => Cache::get('db_overloaded'), backoff: 60);
+}
+```
+
+---
+
+## Lifecycle Callbacks
+
+```php
+protected static function boot(): void
+{
+    static::afterComplete(fn () => Notification::send(...));
+    static::afterError(fn () => Log::error('task failed'));
+}
+```
+
+---
+
+## Events
+
+Listen to task lifecycle events in a standard Laravel event listener:
+
+```php
+use Melassy\LaravelMaintenanceTasks\Events\TaskSucceeded;
+
+class HandleTaskSucceeded
+{
+    public function handle(TaskSucceeded $event): void
+    {
+        Log::info("Task {$event->task_name} completed in {$event->time_running}s");
+    }
+}
+```
+
+Available events: `TaskEnqueued`, `TaskSucceeded`, `TaskPaused`, `TaskCancelled`, `TaskInterrupted`, `TaskErrored`.
+
+---
+
+## Configuration
+
+After installation, edit `config/maintenance-tasks.php`:
 
 ```php
 return [
+    // Namespace where task classes live (PSR-4 mapped directory)
+    'tasks_namespace' => 'App\\Tasks\\Maintenance',
+
+    // URL prefix for the web UI
+    'path' => 'maintenance-tasks',
+
+    // Middleware applied to all web UI routes
+    'middleware' => ['web', 'auth'],
+
+    // Optional domain constraint for multi-tenant setups
+    'domain' => null,
+
+    // Minimum seconds between DB progress writes
+    'ticker_delay' => 1,
+
+    // Seconds before a pausing/cancelling run is considered stuck
+    'stuck_task_duration' => 300,
+
+    // Max seconds a single job execution may run before re-enqueuing
+    'max_job_runtime' => 300,
+
+    // Storage disk for CSV file uploads (null = default disk)
+    'storage_disk' => null,
+
+    // Attach metadata to every run (receives the HTTP Request)
+    'metadata' => fn ($request) => ['user_id' => $request->user()?->id],
 ];
 ```
 
-Optionally, you can publish the views using
+---
 
-```bash
-php artisan vendor:publish --tag="laravel-maintenance-tasks-views"
-```
+## Artisan Commands
 
-## Usage
+| Command | Description |
+|---------|-------------|
+| `maintenance-tasks:install` | Publish config + migration and run migration |
+| `maintenance-tasks:list` | List all discovered task classes |
+| `maintenance-tasks:run {task}` | Enqueue a task (supports `--csv=` and `--arguments=key:value`) |
+| `make:maintenance-task {name}` | Generate a task class (`--csv`, `--no-collection`) |
 
-```php
-$laravelMaintenanceTasks = new Melassy\LaravelMaintenanceTasks();
-echo $laravelMaintenanceTasks->echoPhrase('Hello, Melassy!');
-```
+---
 
 ## Testing
 
@@ -62,9 +245,11 @@ echo $laravelMaintenanceTasks->echoPhrase('Hello, Melassy!');
 composer test
 ```
 
+---
+
 ## Changelog
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+Please see [CHANGELOG](CHANGELOG.md) for recent changes.
 
 ## Contributing
 
@@ -77,6 +262,7 @@ Please review [our security policy](../../security/policy) on how to report secu
 ## Credits
 
 - [mhassan](https://github.com/3assy2018)
+- Inspired by [Shopify/maintenance_tasks](https://github.com/Shopify/maintenance_tasks)
 - [All Contributors](../../contributors)
 
 ## License

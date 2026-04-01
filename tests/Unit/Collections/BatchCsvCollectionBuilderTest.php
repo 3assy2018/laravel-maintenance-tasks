@@ -8,12 +8,13 @@ function makeBatchStream(string $content): mixed
     $stream = fopen('php://memory', 'r+');
     fwrite($stream, $content);
     rewind($stream);
+
     return $stream;
 }
 
 describe('BatchCsvCollectionBuilder batched delivery', function () {
     it('batches rows into arrays of the configured size', function () {
-        $csv    = "id\n1\n2\n3\n4\n5\n";
+        $csv = "id\n1\n2\n3\n4\n5\n";
         $stream = makeBatchStream($csv);
 
         $builder = new BatchCsvCollectionBuilder(
@@ -30,7 +31,7 @@ describe('BatchCsvCollectionBuilder batched delivery', function () {
     });
 
     it('cursor tracks last row index of each batch', function () {
-        $csv    = "n\na\nb\nc\nd\n";
+        $csv = "n\na\nb\nc\nd\n";
         $stream = makeBatchStream($csv);
 
         $builder = new BatchCsvCollectionBuilder(
@@ -46,7 +47,7 @@ describe('BatchCsvCollectionBuilder batched delivery', function () {
     });
 
     it('returns batch count based on total rows / batch size', function () {
-        $csv    = "x\n1\n2\n3\n4\n5\n";
+        $csv = "x\n1\n2\n3\n4\n5\n";
         $stream = makeBatchStream($csv);
 
         $builder = new BatchCsvCollectionBuilder(
@@ -58,7 +59,7 @@ describe('BatchCsvCollectionBuilder batched delivery', function () {
     });
 
     it('handles batch size of 1 (one row per batch)', function () {
-        $csv    = "v\nA\nB\n";
+        $csv = "v\nA\nB\n";
         $stream = makeBatchStream($csv);
 
         $builder = new BatchCsvCollectionBuilder(
@@ -72,7 +73,7 @@ describe('BatchCsvCollectionBuilder batched delivery', function () {
     });
 
     it('handles empty CSV', function () {
-        $csv    = "header\n";
+        $csv = "header\n";
         $stream = makeBatchStream($csv);
 
         $builder = new BatchCsvCollectionBuilder(

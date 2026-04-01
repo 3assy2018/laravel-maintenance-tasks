@@ -4,7 +4,6 @@ namespace Melassy\LaravelMaintenanceTasks;
 
 use Closure;
 use Generator;
-use Melassy\LaravelMaintenanceTasks\Models\Run;
 use ReflectionClass;
 use ReflectionProperty;
 
@@ -33,6 +32,9 @@ abstract class Task
     // =========================================================================
     // Internal registries (static per class)
     // =========================================================================
+
+    /** @var array<class-string, bool> Tracks which classes have been booted (boot() called once) */
+    private static array $booted = [];
 
     /** @var array<class-string, array<string, array{options: array}>> */
     private static array $reportOnRegistry = [];
@@ -131,6 +133,34 @@ abstract class Task
     }
 
     // =========================================================================
+    // Boot mechanism — prevents duplicate registrations in long-running workers
+    // =========================================================================
+
+    /**
+     * Called once per class when the first instance is constructed.
+     * Subclasses should register throttle conditions, callbacks, etc. here
+     * instead of in __construct() to avoid duplicate registrations.
+     */
+    protected static function boot(): void {}
+
+    /**
+     * Ensure boot() is called exactly once per concrete class per PHP process.
+     */
+    public static function bootIfNotBooted(): void
+    {
+        $class = static::class;
+        if (! isset(self::$booted[$class])) {
+            self::$booted[$class] = true;
+            static::boot();
+        }
+    }
+
+    public function __construct()
+    {
+        static::bootIfNotBooted();
+    }
+
+    // =========================================================================
     // Error handling registration
     // =========================================================================
 
@@ -141,8 +171,8 @@ abstract class Task
      * Pass $options as the first argument if needed, e.g.:
      *   static::reportOn(['report_as_handled' => false], RuntimeException::class)
      *
-     * @param array|string $optionsOrFirstException Options array or first exception class
-     * @param string ...$exceptions Additional exception class names
+     * @param  array|string  $optionsOrFirstException  Options array or first exception class
+     * @param  string  ...$exceptions  Additional exception class names
      */
     protected static function reportOn(array|string $optionsOrFirstException, string ...$exceptions): void
     {
@@ -175,10 +205,11 @@ abstract class Task
         }
         self::$rescueFromRegistry[$class][] = [
             'exception' => $exception,
-            'handler'   => $handler,
+            'handler' => $handler,
         ];
     }
 
+    /** @return array<class-string, array{options: array<string, mixed>}> */
     public static function getReportOnExceptions(): array
     {
         return self::$reportOnRegistry[static::class] ?? [];
@@ -195,32 +226,32 @@ abstract class Task
 
     protected static function afterStart(Closure|string $callback): void
     {
-        static::registerCallback('afterStart', $callback);
+        self::registerCallback('afterStart', $callback);
     }
 
     protected static function afterPause(Closure|string $callback): void
     {
-        static::registerCallback('afterPause', $callback);
+        self::registerCallback('afterPause', $callback);
     }
 
     protected static function afterInterrupt(Closure|string $callback): void
     {
-        static::registerCallback('afterInterrupt', $callback);
+        self::registerCallback('afterInterrupt', $callback);
     }
 
     protected static function afterCancel(Closure|string $callback): void
     {
-        static::registerCallback('afterCancel', $callback);
+        self::registerCallback('afterCancel', $callback);
     }
 
     protected static function afterComplete(Closure|string $callback): void
     {
-        static::registerCallback('afterComplete', $callback);
+        self::registerCallback('afterComplete', $callback);
     }
 
     protected static function afterError(Closure|string $callback): void
     {
-        static::registerCallback('afterError', $callback);
+        self::registerCallback('afterError', $callback);
     }
 
     private static function registerCallback(string $event, Closure|string $callback): void
@@ -249,7 +280,7 @@ abstract class Task
         }
         self::$throttleRegistry[$class][] = [
             'condition' => $condition,
-            'backoff'   => $backoff,
+            'backoff' => $backoff,
         ];
     }
 
@@ -290,7 +321,7 @@ abstract class Task
             $attribute = $attributes[0]->newInstance();
 
             // Handle named, union, and nullable types safely
-            $refType  = $property->getType();
+            $refType = $property->getType();
             $typeName = null;
             if ($refType instanceof \ReflectionNamedType) {
                 $typeName = $refType->getName();
@@ -305,10 +336,10 @@ abstract class Task
             }
 
             $parameters[$property->getName()] = [
-                'label'      => $attribute->label,
-                'masked'     => $attribute->masked,
-                'type'       => $typeName,
-                'default'    => $property->hasDefaultValue() ? $property->getDefaultValue() : null,
+                'label' => $attribute->label,
+                'masked' => $attribute->masked,
+                'type' => $typeName,
+                'default' => $property->hasDefaultValue() ? $property->getDefaultValue() : null,
                 'hasDefault' => $property->hasDefaultValue(),
             ];
         }

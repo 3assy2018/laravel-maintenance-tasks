@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
-use Melassy\LaravelMaintenanceTasks\Exceptions\EnqueuingException;
 use Melassy\LaravelMaintenanceTasks\Exceptions\TaskNotFoundException;
 use Melassy\LaravelMaintenanceTasks\Jobs\MaintenanceTaskJob;
 use Melassy\LaravelMaintenanceTasks\Models\Run;
@@ -99,7 +98,7 @@ describe('Runner::run validation', function () {
     });
 
     it('throws TaskNotFoundException for non-Task class', function () {
-        expect(fn () => Runner::run(\stdClass::class))
+        expect(fn () => Runner::run(stdClass::class))
             ->toThrow(TaskNotFoundException::class);
     });
 
@@ -118,7 +117,7 @@ describe('Runner::resume', function () {
     it('transitions paused run to enqueued and dispatches job', function () {
         $run = Run::create([
             'task_name' => SimpleRunnerTask::class,
-            'status'    => 'paused',
+            'status' => 'paused',
         ]);
 
         Runner::resume($run);
@@ -131,7 +130,7 @@ describe('Runner::resume', function () {
     it('transitions errored run to enqueued', function () {
         $run = Run::create([
             'task_name' => SimpleRunnerTask::class,
-            'status'    => 'errored',
+            'status' => 'errored',
         ]);
 
         Runner::resume($run);
@@ -142,10 +141,10 @@ describe('Runner::resume', function () {
     it('throws InvalidArgumentException for non-resumable status', function () {
         $run = Run::create([
             'task_name' => SimpleRunnerTask::class,
-            'status'    => 'running',
+            'status' => 'running',
         ]);
 
         expect(fn () => Runner::resume($run))
-            ->toThrow(\InvalidArgumentException::class);
+            ->toThrow(InvalidArgumentException::class);
     });
 });

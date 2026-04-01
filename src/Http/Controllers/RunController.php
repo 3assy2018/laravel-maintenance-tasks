@@ -43,8 +43,8 @@ class RunController extends Controller
             $csvFile = null;
             if ($request->hasFile('csv_file')) {
                 $uploaded = $request->file('csv_file');
-                $csvFile  = [
-                    'io'       => fopen($uploaded->getRealPath(), 'r'),
+                $csvFile = [
+                    'io' => fopen($uploaded->getRealPath(), 'r'),
                     'filename' => $uploaded->getClientOriginalName(),
                 ];
             }
@@ -136,7 +136,7 @@ class RunController extends Controller
 
     public function csvDownload(Request $request, string $taskName, int $id)
     {
-        $run  = $this->findRun($taskName, $id);
+        $run = $this->findRun($taskName, $id);
         $path = $run->metadata['csv_file_path'] ?? null;
 
         if ($path === null) {

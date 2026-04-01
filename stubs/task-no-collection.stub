@@ -1,0 +1,15 @@
+<?php
+
+namespace {{ namespace }};
+
+use Melassy\LaravelMaintenanceTasks\Task;
+
+class {{ class }} extends Task
+{
+    protected bool $noCollection = true;
+
+    public function process(): void
+    {
+        // Executed once without iterating a collection
+    }
+}

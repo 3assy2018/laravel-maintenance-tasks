@@ -31,7 +31,7 @@ class LaravelMaintenanceTasksServiceProvider extends PackageServiceProvider
     {
         // Register routes with configurable prefix, middleware, and domain
         $routeOptions = [
-            'prefix'     => LaravelMaintenanceTasks::path(),
+            'prefix' => LaravelMaintenanceTasks::path(),
             'middleware' => LaravelMaintenanceTasks::middleware(),
         ];
 

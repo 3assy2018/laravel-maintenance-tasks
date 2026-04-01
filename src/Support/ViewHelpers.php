@@ -17,10 +17,10 @@ class ViewHelpers
             return 'less than a second';
         }
 
-        $total   = (int) round($seconds);
-        $hours   = intdiv($total, 3600);
+        $total = (int) round($seconds);
+        $hours = intdiv($total, 3600);
         $minutes = intdiv($total % 3600, 60);
-        $secs    = $total % 60;
+        $secs = $total % 60;
 
         $parts = [];
 
@@ -44,7 +44,7 @@ class ViewHelpers
      */
     public static function timeAgo(Carbon $datetime): string
     {
-        $iso  = e($datetime->toIso8601String());
+        $iso = e($datetime->toIso8601String());
         $text = e($datetime->diffForHumans());
 
         return "<time datetime=\"{$iso}\" title=\"{$iso}\">{$text}</time>";
@@ -62,8 +62,8 @@ class ViewHelpers
 
             $file = $frame['file'] ?? '(unknown)';
             $line = isset($frame['line']) ? ':'.$frame['line'] : '';
-            $fn   = isset($frame['function']) ? ' in '.$frame['function'] : '';
-            $cls  = isset($frame['class']) ? $frame['class'].($frame['type'] ?? '::') : '';
+            $fn = isset($frame['function']) ? ' in '.$frame['function'] : '';
+            $cls = isset($frame['class']) ? $frame['class'].($frame['type'] ?? '::') : '';
 
             return '<span>'.e($file.$line).' &mdash; '.e($cls.$fn).'</span>';
         }, $backtrace);
@@ -93,8 +93,8 @@ class ViewHelpers
             if ($rule instanceof In) {
                 // Try __toString() first (returns "in:a,b,c" format)
                 if (method_exists($rule, '__toString')) {
-                    $str  = (string) $rule;
-                    $vals = static::parseInRuleString($str);
+                    $str = (string) $rule;
+                    $vals = self::parseInRuleString($str);
                     if ($vals !== null) {
                         return $vals;
                     }
@@ -104,8 +104,10 @@ class ViewHelpers
                     $reflection = new \ReflectionClass($rule);
                     $prop = $reflection->getProperty('values');
                     $prop->setAccessible(true);
+
                     return array_values(array_map('strval', $prop->getValue($rule)));
-                } catch (\Throwable) {}
+                } catch (\Throwable) {
+                }
             }
 
             if (is_string($rule) && str_starts_with($rule, 'in:')) {

@@ -45,7 +45,7 @@ describe('RunsPage cursor pagination', function () {
             $ids[] = Run::create(['task_name' => $taskName, 'status' => 'succeeded'])->id;
         }
 
-        $firstPage  = RunsPage::forTask($taskName);
+        $firstPage = RunsPage::forTask($taskName);
         $secondPage = RunsPage::forTask($taskName, $firstPage->nextCursor);
 
         expect($secondPage->records->count())->toBe(5)

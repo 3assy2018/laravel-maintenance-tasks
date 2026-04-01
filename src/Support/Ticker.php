@@ -66,10 +66,10 @@ class Ticker
         DB::table($this->run->getTable())
             ->where('id', $this->run->id)
             ->update([
-                'tick_count'   => DB::raw("tick_count + {$this->ticksRecorded}"),
+                'tick_count' => DB::raw("tick_count + {$this->ticksRecorded}"),
                 'time_running' => $elapsed,
                 'lock_version' => DB::raw('lock_version + 1'),
-                'updated_at'   => now(),
+                'updated_at' => now(),
             ]);
 
         // Keep our local Run model in sync

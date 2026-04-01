@@ -23,7 +23,7 @@ class CsvCollectionBuilder implements CollectionStrategy
     {
         $separator = $this->options['separator'] ?? ',';
         $enclosure = $this->options['enclosure'] ?? '"';
-        $escape    = $this->options['escape']    ?? '\\';
+        $escape = $this->options['escape'] ?? '\\';
 
         // Rewind to beginning
         if (is_resource($this->stream)) {
@@ -32,7 +32,7 @@ class CsvCollectionBuilder implements CollectionStrategy
 
         // Read and discard header row (row 0)
         $header = fgetcsv($this->stream, 0, $separator, $enclosure, $escape);
-        if ($header === false || $header === null) {
+        if ($header === false) {
             return;
         }
 
@@ -40,7 +40,7 @@ class CsvCollectionBuilder implements CollectionStrategy
         $skipTo = $cursor !== null ? (int) $cursor : 0;
         $rowIndex = 0;
 
-        while (($row = fgetcsv($this->stream, 0, $separator, $enclosure, $escape)) !== false && $row !== null) {
+        while (($row = fgetcsv($this->stream, 0, $separator, $enclosure, $escape)) !== false) {
             $rowIndex++;
 
             if ($rowIndex <= $skipTo) {

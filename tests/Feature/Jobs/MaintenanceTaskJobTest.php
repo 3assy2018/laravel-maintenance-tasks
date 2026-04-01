@@ -38,7 +38,7 @@ class FailingTask extends Task
 
     public function process(mixed ...$args): void
     {
-        throw new \RuntimeException('Task exploded');
+        throw new RuntimeException('Task exploded');
     }
 }
 
@@ -54,7 +54,7 @@ describe('MaintenanceTaskJob basic iteration', function () {
 
         $taskRun = Run::create([
             'task_name' => SampleCollectionTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
@@ -67,7 +67,7 @@ describe('MaintenanceTaskJob basic iteration', function () {
     it('sets started_at and ended_at on completion', function () {
         $taskRun = Run::create([
             'task_name' => SampleNoCollectionTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
@@ -84,7 +84,7 @@ describe('MaintenanceTaskJob basic iteration', function () {
         // We can't easily intercept mid-run, so verify status is succeeded post-run
         $taskRun = Run::create([
             'task_name' => SampleNoCollectionTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
@@ -98,21 +98,21 @@ describe('MaintenanceTaskJob error handling', function () {
     it('transitions to errored status on exception', function () {
         $taskRun = Run::create([
             'task_name' => FailingTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
 
         $taskRun->refresh();
         expect($taskRun->status)->toBe('errored')
-            ->and($taskRun->error_class)->toBe(\RuntimeException::class)
+            ->and($taskRun->error_class)->toBe(RuntimeException::class)
             ->and($taskRun->error_message)->toBe('Task exploded');
     });
 
     it('persists backtrace on error', function () {
         $taskRun = Run::create([
             'task_name' => FailingTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
@@ -129,7 +129,7 @@ describe('MaintenanceTaskJob progress tracking', function () {
 
         $taskRun = Run::create([
             'task_name' => SampleCollectionTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         // Use zero throttle delay to ensure immediate persistence

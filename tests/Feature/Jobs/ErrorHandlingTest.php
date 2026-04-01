@@ -12,14 +12,14 @@ class ReportOnTask extends Task
 
     protected static function reportOnExceptions(): void
     {
-        static::reportOn(\RuntimeException::class);
+        static::reportOn(RuntimeException::class);
     }
 
     public function process(): void
     {
         // Call reportOn once
-        static::reportOn(\RuntimeException::class);
-        throw new \RuntimeException('Reported exception');
+        static::reportOn(RuntimeException::class);
+        throw new RuntimeException('Reported exception');
     }
 }
 
@@ -32,7 +32,7 @@ class ThrowingOnSecondCallTask extends Task
     public function process(): void
     {
         static::$callCount++;
-        throw new \InvalidArgumentException('Always fails');
+        throw new InvalidArgumentException('Always fails');
     }
 }
 
@@ -44,7 +44,7 @@ class RescueFromTask extends Task
 
     public function __construct()
     {
-        static::rescueFrom(\RuntimeException::class, function (\RuntimeException $e) {
+        static::rescueFrom(RuntimeException::class, function (RuntimeException $e) {
             static::$rescued = true;
             // Do not re-throw = continue iteration
         });
@@ -52,7 +52,7 @@ class RescueFromTask extends Task
 
     public function process(): void
     {
-        throw new \RuntimeException('Will be rescued');
+        throw new RuntimeException('Will be rescued');
     }
 }
 
@@ -66,14 +66,14 @@ describe('Error capture and persistence', function () {
     it('captures error_class, error_message, and backtrace', function () {
         $taskRun = Run::create([
             'task_name' => ThrowingOnSecondCallTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
 
         $taskRun->refresh();
         expect($taskRun->status)->toBe('errored')
-            ->and($taskRun->error_class)->toBe(\InvalidArgumentException::class)
+            ->and($taskRun->error_class)->toBe(InvalidArgumentException::class)
             ->and($taskRun->error_message)->toBe('Always fails')
             ->and($taskRun->backtrace)->toBeArray()->not->toBeEmpty();
     });
@@ -83,7 +83,7 @@ describe('Error capture and persistence', function () {
         // We test the truncation by checking that stored values never exceed 255
         $taskRun = Run::create([
             'task_name' => ThrowingOnSecondCallTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();
@@ -99,7 +99,7 @@ describe('rescueFrom custom handler', function () {
         // Clear registry for fresh instance
         $taskRun = Run::create([
             'task_name' => RescueFromTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($taskRun->id))->handle();

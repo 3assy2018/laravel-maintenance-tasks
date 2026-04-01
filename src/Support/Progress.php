@@ -2,6 +2,8 @@
 
 namespace Melassy\LaravelMaintenanceTasks\Support;
 
+use Melassy\LaravelMaintenanceTasks\Models\Run;
+
 class Progress
 {
     public readonly bool $estimatable;
@@ -36,7 +38,7 @@ class Progress
         $this->text = $this->formatText();
     }
 
-    public static function fromRun(\Melassy\LaravelMaintenanceTasks\Models\Run $run): self
+    public static function fromRun(Run $run): self
     {
         return new self(
             tickCount: $run->tick_count,

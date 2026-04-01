@@ -18,12 +18,13 @@ class HydratedTask extends Task
     public string $notAParam = 'original';
 
     public static ?string $capturedGreeting = null;
+
     public static ?string $capturedToken = null;
 
     public function process(): void
     {
         static::$capturedGreeting = $this->greeting;
-        static::$capturedToken    = $this->apiToken;
+        static::$capturedToken = $this->apiToken;
     }
 }
 
@@ -42,14 +43,14 @@ class MaskedTask extends Task
 
 beforeEach(function () {
     HydratedTask::$capturedGreeting = null;
-    HydratedTask::$capturedToken    = null;
+    HydratedTask::$capturedToken = null;
 });
 
 describe('Parameter hydration in job', function () {
     it('hydrates task properties from run arguments', function () {
         $run = Run::create([
             'task_name' => HydratedTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ['greeting' => 'world', 'apiToken' => 'tok123'],
         ]);
 
@@ -62,7 +63,7 @@ describe('Parameter hydration in job', function () {
     it('leaves non-TaskParameter properties at their default', function () {
         $run = Run::create([
             'task_name' => HydratedTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ['greeting' => 'hi'],
         ]);
 
@@ -77,7 +78,7 @@ describe('Parameter hydration in job', function () {
     it('uses property default when argument not provided', function () {
         $run = Run::create([
             'task_name' => HydratedTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         (new MaintenanceTaskJob($run->id))->handle();
@@ -90,7 +91,7 @@ describe('maskedArguments on Run model', function () {
     it('masks values for TaskParameter(masked: true)', function () {
         $run = Run::create([
             'task_name' => MaskedTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ['secretKey' => 'super-secret', 'visibleParam' => 'shown'],
         ]);
 
@@ -103,7 +104,7 @@ describe('maskedArguments on Run model', function () {
     it('returns empty array when no arguments', function () {
         $run = Run::create([
             'task_name' => MaskedTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
         ]);
 
         expect($run->maskedArguments())->toBe([]);
@@ -114,7 +115,7 @@ describe('Global parameter filtering in maskedArguments', function () {
     it('auto-masks globally filtered parameter names', function () {
         $run = Run::create([
             'task_name' => MaskedTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ['password' => 'hunter2', 'token' => 'abc', 'visibleParam' => 'ok'],
         ]);
 
@@ -128,7 +129,7 @@ describe('Global parameter filtering in maskedArguments', function () {
     it('auto-masks secret and api_key', function () {
         $run = Run::create([
             'task_name' => MaskedTask::class,
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ['secret' => 'mysecret', 'api_key' => 'keyval', 'other' => 'visible'],
         ]);
 
@@ -142,7 +143,7 @@ describe('Global parameter filtering in maskedArguments', function () {
     it('masks globally filtered params even for unknown task class', function () {
         $run = Run::create([
             'task_name' => 'NonExistent\\Task',
-            'status'    => 'enqueued',
+            'status' => 'enqueued',
             'arguments' => ['password' => 'pw', 'other' => 'value'],
         ]);
 

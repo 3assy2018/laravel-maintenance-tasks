@@ -1,0 +1,135 @@
+<?php
+
+namespace Melassy\LaravelMaintenanceTasks\Collections;
+
+use Generator;
+use Illuminate\Database\Eloquent\Builder;
+
+class EloquentCollectionBuilder implements CollectionStrategy
+{
+    private Builder $query;
+
+    private int $batchSize;
+
+    /** @var list<string> */
+    private array $cursorColumns;
+
+    public function __construct(
+        Builder $query,
+        int $batchSize = 100,
+        ?array $cursorColumns = null,
+    ) {
+        $this->query = $query;
+        $this->batchSize = $batchSize;
+        $this->cursorColumns = $cursorColumns ?? [$query->getModel()->getKeyName()];
+    }
+
+    /**
+     * Enumerate items using keyset pagination.
+     * Yields [$item, $cursor] pairs where $cursor is the serialized keyset value.
+     */
+    public function enumerateItems(?string $cursor): Generator
+    {
+        $cursorValues = $this->decodeCursor($cursor);
+
+        while (true) {
+            $batch = $this->fetchBatch($cursorValues);
+
+            if ($batch->isEmpty()) {
+                return;
+            }
+
+            foreach ($batch as $item) {
+                $newCursor = $this->encodeCursor($item);
+                yield [$item, $newCursor];
+                $cursorValues = $this->extractCursorValues($item);
+            }
+
+            // If the batch size is less than requested, we've reached the end
+            if ($batch->count() < $this->batchSize) {
+                return;
+            }
+        }
+    }
+
+    public function count(): ?int
+    {
+        return (int) $this->query->clone()->count();
+    }
+
+    private function fetchBatch(?array $cursorValues): \Illuminate\Support\Collection
+    {
+        $query = $this->query->clone();
+
+        // Apply keyset pagination: WHERE (col1, col2) > (val1, val2)
+        if (! empty($cursorValues)) {
+            $query = $this->applyKeysetCondition($query, $cursorValues);
+        }
+
+        // Ensure consistent ordering by cursor columns
+        foreach ($this->cursorColumns as $column) {
+            $query->orderBy($column);
+        }
+
+        return $query->limit($this->batchSize)->get();
+    }
+
+    /**
+     * Apply keyset WHERE clause: WHERE col > cursor_val (simple single-column case)
+     * or WHERE (col1, col2) > (val1, val2) for composite cursors.
+     */
+    private function applyKeysetCondition(Builder $query, array $cursorValues): Builder
+    {
+        if (count($this->cursorColumns) === 1) {
+            $col = $this->cursorColumns[0];
+            $val = $cursorValues[0] ?? null;
+
+            if ($val !== null) {
+                $query->where($col, '>', $val);
+            }
+        } else {
+            // Multi-column keyset: WHERE (col1 > val1) OR (col1 = val1 AND col2 > val2)
+            $query->where(function ($q) use ($cursorValues) {
+                for ($i = 0; $i < count($this->cursorColumns); $i++) {
+                    $q->orWhere(function ($orQ) use ($cursorValues, $i) {
+                        // All previous columns equal
+                        for ($j = 0; $j < $i; $j++) {
+                            $orQ->where($this->cursorColumns[$j], '=', $cursorValues[$j] ?? null);
+                        }
+                        // Current column greater
+                        $orQ->where($this->cursorColumns[$i], '>', $cursorValues[$i] ?? null);
+                    });
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    private function encodeCursor($item): string
+    {
+        $values = $this->extractCursorValues($item);
+        return count($values) === 1
+            ? (string) $values[0]
+            : json_encode($values);
+    }
+
+    private function decodeCursor(?string $cursor): ?array
+    {
+        if ($cursor === null) {
+            return null;
+        }
+
+        if (count($this->cursorColumns) === 1) {
+            return [$cursor];
+        }
+
+        $decoded = json_decode($cursor, true);
+        return is_array($decoded) ? $decoded : [$cursor];
+    }
+
+    private function extractCursorValues($item): array
+    {
+        return array_map(fn ($col) => $item->{$col}, $this->cursorColumns);
+    }
+}

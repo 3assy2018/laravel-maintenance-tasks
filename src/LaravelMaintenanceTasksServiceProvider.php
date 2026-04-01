@@ -2,24 +2,23 @@
 
 namespace Melassy\LaravelMaintenanceTasks;
 
+use Melassy\LaravelMaintenanceTasks\Commands\InstallCommand;
+use Melassy\LaravelMaintenanceTasks\Commands\LaravelMaintenanceTasksCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
-use Melassy\LaravelMaintenanceTasks\Commands\LaravelMaintenanceTasksCommand;
 
 class LaravelMaintenanceTasksServiceProvider extends PackageServiceProvider
 {
     public function configurePackage(Package $package): void
     {
-        /*
-         * This class is a Package Service Provider
-         *
-         * More info: https://github.com/spatie/laravel-package-tools
-         */
         $package
             ->name('laravel-maintenance-tasks')
-            ->hasConfigFile()
-            ->hasViews()
-            ->hasMigration('create_laravel_maintenance_tasks_table')
-            ->hasCommand(LaravelMaintenanceTasksCommand::class);
+            ->hasConfigFile('maintenance-tasks')
+            ->hasViews('maintenance-tasks')
+            ->hasMigration('create_maintenance_tasks_table')
+            ->hasRoute('web')
+            ->hasCommands([
+                InstallCommand::class,
+            ]);
     }
 }

@@ -6,14 +6,34 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    public function up()
+    public function up(): void
     {
-        Schema::create('laravel_maintenance_tasks_table', function (Blueprint $table) {
+        Schema::create('maintenance_tasks_runs', function (Blueprint $table) {
             $table->id();
-
-            // add fields
-
+            $table->string('task_name');
+            $table->string('status', 50)->default('enqueued');
+            $table->string('cursor')->nullable();
+            $table->boolean('cursor_is_json')->default(false);
+            $table->unsignedBigInteger('tick_count')->default(0);
+            $table->unsignedBigInteger('tick_total')->nullable();
+            $table->float('time_running')->default(0.0);
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('ended_at')->nullable();
+            $table->string('job_id')->nullable();
+            $table->string('error_class')->nullable();
+            $table->string('error_message')->nullable();
+            $table->text('backtrace')->nullable();
+            $table->text('arguments')->nullable();
+            $table->text('metadata')->nullable();
+            $table->unsignedInteger('lock_version')->default(0);
             $table->timestamps();
+
+            $table->index(['task_name', 'status', 'created_at'], 'maintenance_tasks_runs_task_status_created_at');
         });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('maintenance_tasks_runs');
     }
 };

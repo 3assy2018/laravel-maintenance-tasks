@@ -13,5 +13,6 @@ Route::post('/{taskName}/runs', [RunController::class, 'store'])->name('maintena
 Route::post('/{taskName}/runs/{id}/pause', [RunController::class, 'pause'])->name('maintenance-tasks.runs.pause');
 Route::post('/{taskName}/runs/{id}/cancel', [RunController::class, 'cancel'])->name('maintenance-tasks.runs.cancel');
 Route::post('/{taskName}/runs/{id}/resume', [RunController::class, 'resume'])->name('maintenance-tasks.runs.resume');
+Route::get('/{taskName}/runs/{id}/csv', [RunController::class, 'csvDownload'])->name('maintenance-tasks.runs.csv');
 // Redirect: GET /runs back to task show page (matches gem behavior)
 Route::get('/{taskName}/runs', fn ($taskName) => redirect()->route('maintenance-tasks.show', $taskName));

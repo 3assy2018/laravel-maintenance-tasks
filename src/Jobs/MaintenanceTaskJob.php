@@ -7,6 +7,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Storage;
+use Melassy\LaravelMaintenanceTasks\Collections\BatchCsvCollectionBuilder;
+use Melassy\LaravelMaintenanceTasks\Collections\CollectionStrategy;
+use Melassy\LaravelMaintenanceTasks\Collections\CsvCollectionBuilder;
 use Melassy\LaravelMaintenanceTasks\Collections\EloquentCollectionBuilder;
 use Melassy\LaravelMaintenanceTasks\Collections\NullCollectionBuilder;
 use Melassy\LaravelMaintenanceTasks\LaravelMaintenanceTasks;
@@ -201,8 +205,7 @@ class MaintenanceTaskJob implements ShouldQueue
     private function resolveStrategy(Task $task, Run $run): \Melassy\LaravelMaintenanceTasks\Collections\CollectionStrategy
     {
         if ($task->isCsvCollection()) {
-            // CSV strategy resolved in Phase 10
-            return new NullCollectionBuilder;
+            return $this->resolveCsvStrategy($task, $run);
         }
 
         if ($task->isNoCollection()) {
@@ -231,6 +234,32 @@ class MaintenanceTaskJob implements ShouldQueue
         }
 
         return new NullCollectionBuilder;
+    }
+
+    private function resolveCsvStrategy(Task $task, Run $run): CollectionStrategy
+    {
+        $csvPath = $run->metadata['csv_file_path'] ?? null;
+
+        if ($csvPath === null) {
+            return new NullCollectionBuilder;
+        }
+
+        $disk   = LaravelMaintenanceTasks::storageDisk();
+        $stream = Storage::disk($disk)->readStream($csvPath);
+
+        if ($stream === null || $stream === false) {
+            return new NullCollectionBuilder;
+        }
+
+        $parserOptions = $task->getCsvParserOptions();
+        $csvBuilder    = new CsvCollectionBuilder($stream, $parserOptions);
+
+        $batchSize = $task->getCsvBatchSize();
+        if ($batchSize > 1) {
+            return new BatchCsvCollectionBuilder($csvBuilder, $batchSize);
+        }
+
+        return $csvBuilder;
     }
 
     private function checkThrottle(Task $task, Run $run, ?string $cursor, Ticker $ticker): bool

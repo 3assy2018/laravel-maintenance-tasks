@@ -58,8 +58,14 @@
         <p class="progress-label has-text-grey">{{ number_format($run->tick_count) }} processed</p>
     @endif
 
-    {{-- Status-specific info --}}
-    @include('maintenance-tasks::runs.info._' . $run->status, ['run' => $run])
+    {{-- Status-specific info (whitelist to prevent path traversal) --}}
+    @php
+        $allowedStatuses = ['enqueued','running','pausing','paused','cancelling','cancelled','interrupted','succeeded','errored'];
+        $statusPartial = in_array($run->status, $allowedStatuses, true)
+            ? $run->status
+            : 'custom';
+    @endphp
+    @include('maintenance-tasks::runs.info._' . $statusPartial, ['run' => $run])
 
     {{-- Arguments --}}
     @if(!empty($run->arguments))

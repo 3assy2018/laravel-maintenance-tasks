@@ -41,7 +41,7 @@ class TaskDataShow
 
         if (! $deleted) {
             try {
-                $instance       = new $taskClass;
+                $instance       = app()->make($taskClass);
                 $csvTask        = $instance->isCsvCollection();
                 $parameterNames = $taskClass::taskParameterNames();
             } catch (\Throwable) {

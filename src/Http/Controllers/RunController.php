@@ -6,6 +6,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Melassy\LaravelMaintenanceTasks\Exceptions\EnqueuingException;
 use Melassy\LaravelMaintenanceTasks\Exceptions\TaskNotFoundException;
@@ -131,6 +132,24 @@ class RunController extends Controller
 
         return redirect()->route('maintenance-tasks.show', $taskName)
             ->with('success', 'Task resumed.');
+    }
+
+    public function csvDownload(Request $request, string $taskName, int $id)
+    {
+        $run  = $this->findRun($taskName, $id);
+        $path = $run->metadata['csv_file_path'] ?? null;
+
+        if ($path === null) {
+            abort(404);
+        }
+
+        $disk = LaravelMaintenanceTasks::storageDisk();
+
+        if (! Storage::disk($disk)->exists($path)) {
+            abort(404);
+        }
+
+        return Storage::disk($disk)->download($path, basename($path));
     }
 
     private function findRun(string $taskName, int $id): Run

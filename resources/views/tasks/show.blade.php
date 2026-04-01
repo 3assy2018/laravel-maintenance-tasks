@@ -52,23 +52,22 @@
             </div>
         @endif
 
+        @php
+            $formParams   = class_exists($task->name) ? $task->name::taskParameters() : [];
+            $formInstance = null;
+            if (class_exists($task->name)) {
+                try { $formInstance = app()->make($task->name); } catch (\Throwable) {}
+            }
+        @endphp
         @foreach($task->parameterNames as $paramName)
             @php
-                $params    = class_exists($task->name) ? $task->name::taskParameters() : [];
-                $param     = $params[$paramName] ?? null;
+                $param     = $formParams[$paramName] ?? null;
                 $label     = $param['label'] ?? $paramName;
                 $type      = $param['type'] ?? 'string';
                 $hasDefault = $param['hasDefault'] ?? false;
                 $default   = $param['default'] ?? '';
-                $required  = false;
-                $taskInstance = null;
-                if (class_exists($task->name)) {
-                    try {
-                        $taskInstance = new $task->name;
-                        $required = ViewHelpers::attributeRequired($taskInstance, $paramName);
-                    } catch (\Throwable) {}
-                }
-                $inclusionValues = $taskInstance ? ViewHelpers::resolveInclusionValues($taskInstance, $paramName) : null;
+                $required  = $formInstance ? ViewHelpers::attributeRequired($formInstance, $paramName) : false;
+                $inclusionValues = $formInstance ? ViewHelpers::resolveInclusionValues($formInstance, $paramName) : null;
             @endphp
 
             <div class="field">

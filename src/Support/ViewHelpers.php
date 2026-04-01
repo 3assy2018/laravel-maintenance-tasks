@@ -91,9 +91,7 @@ class ViewHelpers
 
         foreach ($rules as $rule) {
             if ($rule instanceof In) {
-                // Laravel Rule::in() object
-                $reflection = new \ReflectionClass($rule);
-                // Try to get values via toString or internal property
+                // Try __toString() first (returns "in:a,b,c" format)
                 if (method_exists($rule, '__toString')) {
                     $str  = (string) $rule;
                     $vals = static::parseInRuleString($str);
@@ -101,8 +99,9 @@ class ViewHelpers
                         return $vals;
                     }
                 }
-                // Reflection fallback
+                // Reflection fallback: read internal 'values' property
                 try {
+                    $reflection = new \ReflectionClass($rule);
                     $prop = $reflection->getProperty('values');
                     $prop->setAccessible(true);
                     return array_values(array_map('strval', $prop->getValue($rule)));

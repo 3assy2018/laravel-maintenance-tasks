@@ -59,6 +59,19 @@ class Runner
             }
         }
 
+        // 3b. Validate CSV file presence (T117)
+        if ($taskInstance->isCsvCollection() && $csvFile === null) {
+            throw ValidationException::withMessages([
+                'csv_file' => 'A CSV file is required for this task.',
+            ]);
+        }
+
+        if (! $taskInstance->isCsvCollection() && $csvFile !== null) {
+            throw ValidationException::withMessages([
+                'csv_file' => 'This task does not accept a CSV file.',
+            ]);
+        }
+
         // 4. Create Run record
         $run = new Run([
             'task_name' => $name,

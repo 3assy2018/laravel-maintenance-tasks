@@ -101,15 +101,20 @@ class RunController extends Controller
     {
         $run = $this->findRun($taskName, $id);
 
+        // Force-cancel immediately if the run is stuck (no active worker)
+        if ($run->isStuck()) {
+            $run->forceCancel();
+
+            return redirect()->route('maintenance-tasks.show', $taskName)
+                ->with('success', 'Task force-cancelled.');
+        }
+
         try {
             RunStatusValidator::assertValidTransition($run->status, 'cancelling');
             $run->status = 'cancelling';
             $run->save();
         } catch (\InvalidArgumentException) {
-            // Force cancel if stuck
-            if ($run->isStuck()) {
-                $run->forceCancel();
-            }
+            // Ignore — already in a terminal or non-cancellable state
         }
 
         return redirect()->route('maintenance-tasks.show', $taskName)

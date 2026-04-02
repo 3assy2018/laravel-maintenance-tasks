@@ -50,8 +50,9 @@
         <p class="progress-label has-text-grey">
             {{ number_format($run->tick_count) }} / {{ number_format($run->tick_total) }}
             ({{ round($progress) }}%)
-            @if($run->timeToCompletion() !== null)
-                &mdash; ~{{ ViewHelpers::timeRunningInWords($run->timeToCompletion()) }} remaining
+            @php $ttc = $run->timeToCompletion(); @endphp
+            @if($ttc !== null && $ttc > 0 && in_array($run->status, ['running', 'pausing']))
+                &mdash; ~{{ ViewHelpers::timeRunningInWords($ttc) }} remaining
             @endif
         </p>
     @elseif($run->tick_count > 0)
@@ -97,7 +98,7 @@
             <form method="POST" action="{{ route('maintenance-tasks.runs.cancel', [$taskName, $run->id]) }}">
                 @csrf
                 <button type="submit" class="button is-danger is-small">
-                    {{ $run->status === 'cancelling' && $run->isStuck() ? 'Force Cancel' : 'Cancel' }}
+                    {{ ($run->status === 'cancelling' || $run->status === 'running') && $run->isStuck() ? 'Force Cancel' : 'Cancel' }}
                 </button>
             </form>
         @endif

@@ -29,8 +29,10 @@ class TaskDiscovery
 
         $files = Finder::create()->files()->name('*.php')->in($directory);
 
+        $realDirectory = realpath($directory) ?: $directory;
+
         foreach ($files as $file) {
-            $class = self::fileToClass($file->getRealPath(), $directory, $namespace);
+            $class = self::fileToClass($file->getRealPath(), $realDirectory, $namespace);
 
             if ($class === null) {
                 continue;

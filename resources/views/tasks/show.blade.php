@@ -161,28 +161,37 @@
     @endif
 @endif
 
-{{-- Auto-refresh script --}}
+{{-- Auto-refresh script: polls while active runs exist, full-reloads when they complete --}}
 <script>
 (function () {
     var INTERVAL = 3000;
+    var el = document.querySelector('[data-refresh]');
+
+    function hasRuns(container) {
+        return container && container.querySelector('.box') !== null;
+    }
+
+    // Don't start polling if there are no active runs right now
+    if (!el || !hasRuns(el)) { return; }
+
     var timer = setInterval(function () {
-        document.body.style.cursor = 'wait';
         fetch(window.location.href, { credentials: 'same-origin' })
             .then(function (res) { return res.text(); })
             .then(function (html) {
-                document.body.style.cursor = '';
-                var parser = new DOMParser();
-                var doc = parser.parseFromString(html, 'text/html');
-                document.querySelectorAll('[data-refresh]').forEach(function (el) {
-                    var id = el.id || el.getAttribute('data-refresh-id');
-                    var fresh = id
-                        ? doc.querySelector('[data-refresh-id="' + id + '"]')
-                        : doc.querySelector('[data-refresh]');
-                    if (fresh) { el.innerHTML = fresh.innerHTML; }
-                });
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var fresh = doc.querySelector('[data-refresh]');
+                if (!fresh) { return; }
+
+                if (!hasRuns(fresh)) {
+                    // Active runs emptied — full reload so Previous Runs section updates
+                    clearInterval(timer);
+                    window.location.reload();
+                    return;
+                }
+
+                el.innerHTML = fresh.innerHTML;
             })
             .catch(function () {
-                document.body.style.cursor = '';
                 clearInterval(timer);
                 window.location.reload();
             });

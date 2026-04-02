@@ -25,10 +25,17 @@ describe('Run isStuck detection', function () {
         expect($run->isStuck())->toBeTrue();
     });
 
-    it('is not stuck for running status', function () {
+    it('is stuck for running status beyond stuck_task_duration', function () {
+        config()->set('maintenance-tasks.stuck_task_duration', 1);
         $run = Run::create(['task_name' => 'TestTask', 'status' => 'running']);
-        Run::where('id', $run->id)->update(['updated_at' => now()->subMinutes(60)]);
+        Run::where('id', $run->id)->update(['updated_at' => now()->subSeconds(10)]);
         $run->refresh();
+        expect($run->isStuck())->toBeTrue();
+    });
+
+    it('is not stuck for running status within stuck_task_duration', function () {
+        config()->set('maintenance-tasks.stuck_task_duration', 300);
+        $run = Run::create(['task_name' => 'TestTask', 'status' => 'running']);
         expect($run->isStuck())->toBeFalse();
     });
 

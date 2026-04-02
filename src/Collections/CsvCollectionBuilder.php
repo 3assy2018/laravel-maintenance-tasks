@@ -48,8 +48,10 @@ class CsvCollectionBuilder implements CollectionStrategy
             }
 
             // Map row to associative array using header names
-            $associative = array_combine($header, $row);
-            if ($associative === false) {
+            // array_combine() throws ValueError in PHP 8 on length mismatch
+            try {
+                $associative = array_combine($header, $row);
+            } catch (\ValueError) {
                 // Column count mismatch — yield raw indexed array
                 $associative = $row;
             }

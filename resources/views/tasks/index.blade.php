@@ -52,4 +52,40 @@
 @endif
 
 @include('maintenance-tasks::tasks._custom')
+
+{{-- Auto-refresh: polls while active tasks exist, full-reloads on completion --}}
+<script>
+(function () {
+    var INTERVAL = 3000;
+    var el = document.querySelector('[data-refresh]');
+
+    function hasActiveTasks(container) {
+        return container && container.querySelector('.box') !== null;
+    }
+
+    if (!el || !hasActiveTasks(el)) { return; }
+
+    var timer = setInterval(function () {
+        fetch(window.location.href, { credentials: 'same-origin' })
+            .then(function (res) { return res.text(); })
+            .then(function (html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var fresh = doc.querySelector('[data-refresh]');
+                if (!fresh) { return; }
+
+                if (!hasActiveTasks(fresh)) {
+                    clearInterval(timer);
+                    window.location.reload();
+                    return;
+                }
+
+                el.innerHTML = fresh.innerHTML;
+            })
+            .catch(function () {
+                clearInterval(timer);
+                window.location.reload();
+            });
+    }, INTERVAL);
+})();
+</script>
 @endsection

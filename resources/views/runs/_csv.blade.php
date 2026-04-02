@@ -4,7 +4,7 @@
 @endphp
 @if($path)
     <div class="mt-2">
-        <a href="{{ \Illuminate\Support\Facades\Storage::disk($disk)->url($path) }}" class="button is-light is-small">
+        <a href="{{ route('maintenance-tasks.runs.csv', [$run->task_name, $run->id]) }}" class="button is-light is-small">
             Download CSV
         </a>
     </div>

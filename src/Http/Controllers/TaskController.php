@@ -27,7 +27,7 @@ class TaskController extends Controller
             ->keyBy('task_name');
 
         // Also fetch any active run per task (might differ from latest)
-        $activeRunIds = Run::selectRaw('MAX(id) as id')
+        $activeRunIds = Run::selectRaw('MAX(id) as id, task_name')
             ->whereIn('task_name', $taskClasses)
             ->whereIn('status', RunStatusValidator::activeStatuses())
             ->groupBy('task_name')

@@ -102,6 +102,28 @@ describe('Run timeToCompletion', function () {
         $run = new Run(['tick_count' => 50, 'tick_total' => 100, 'time_running' => 10]);
         expect($run->timeToCompletion())->toBe(10.0);
     });
+
+    it('uses baseline from metadata for accurate ETA after resume', function () {
+        // After resume: 18 items done before, 1 new item in 3s → rate = 1/3 items/s
+        // remaining = 875 - 19 = 856 → ETA = 856 * 3 = 2568s
+        $run = new Run([
+            'tick_count' => 19,
+            'tick_total' => 875,
+            'time_running' => 3,
+            'metadata' => ['tick_count_at_start' => 18],
+        ]);
+        expect($run->timeToCompletion())->toBe(2568.0);
+    });
+
+    it('returns null when no new ticks since resume', function () {
+        $run = new Run([
+            'tick_count' => 18,
+            'tick_total' => 875,
+            'time_running' => 3,
+            'metadata' => ['tick_count_at_start' => 18],
+        ]);
+        expect($run->timeToCompletion())->toBeNull();
+    });
 });
 
 describe('Run maskedArguments', function () {
@@ -130,10 +152,24 @@ describe('Run maskedArguments', function () {
 });
 
 describe('Run isStuck', function () {
-    it('returns false for non-stopping statuses', function () {
-        $run = new Run(['status' => 'running']);
+    it('returns false for completed/enqueued statuses', function () {
+        $run = new Run(['status' => 'succeeded']);
         $run->updated_at = now()->subMinutes(10);
         expect($run->isStuck())->toBeFalse();
+    });
+
+    it('returns false for running status within stuck_task_duration', function () {
+        config()->set('maintenance-tasks.stuck_task_duration', 300);
+        $run = new Run(['status' => 'running']);
+        $run->updated_at = now()->subSeconds(10);
+        expect($run->isStuck())->toBeFalse();
+    });
+
+    it('returns true for running status beyond stuck_task_duration', function () {
+        config()->set('maintenance-tasks.stuck_task_duration', 60);
+        $run = new Run(['status' => 'running']);
+        $run->updated_at = now()->subSeconds(120);
+        expect($run->isStuck())->toBeTrue();
     });
 
     it('returns false for pausing status within stuck_task_duration', function () {

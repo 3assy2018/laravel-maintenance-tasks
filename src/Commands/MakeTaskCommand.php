@@ -9,7 +9,8 @@ class MakeTaskCommand extends Command
     protected $signature = 'make:maintenance-task
                             {name : The name of the task class (e.g. ProcessUsers or Users/CleanStale)}
                             {--csv : Generate a CSV processing task}
-                            {--no-collection : Generate a single-execution (no-collection) task}';
+                            {--no-collection : Generate a single-execution (no-collection) task}
+                            {--force : Overwrite existing files}';
 
     protected $description = 'Generate a new maintenance task class';
 
@@ -44,8 +45,8 @@ class MakeTaskCommand extends Command
         $taskContent = $this->renderStub($stubName, $namespace, $className);
 
         $taskFile = $directory.'/'.$className.'.php';
-        if (file_exists($taskFile)) {
-            $this->error("File already exists: {$taskFile}");
+        if (file_exists($taskFile) && ! $this->option('force')) {
+            $this->error("File already exists: {$taskFile}. Use --force to overwrite.");
 
             return self::FAILURE;
         }
@@ -62,7 +63,7 @@ class MakeTaskCommand extends Command
         }
 
         $testFile = $testDir.'/'.$className.'Test.php';
-        if (file_exists($testFile)) {
+        if (file_exists($testFile) && ! $this->option('force')) {
             $this->warn("Test file already exists (skipped): {$testFile}");
         } else {
             file_put_contents($testFile, $testContent);

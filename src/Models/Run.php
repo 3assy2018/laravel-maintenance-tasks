@@ -120,10 +120,9 @@ class Run extends Model
                 ->update($payload);
 
             if ($affected > 0) {
-                // Apply changes locally
-                foreach ($payload as $key => $value) {
-                    $this->setAttribute($key, $value);
-                }
+                // Apply raw values directly — payload contains already-serialized
+                // attribute values (getDirty() output), so setAttribute() would double-encode.
+                $this->setRawAttributes(array_merge($this->getAttributes(), $payload), false);
                 $this->syncOriginal();
 
                 return true;
@@ -148,11 +147,9 @@ class Run extends Model
                     "Optimistic locking failed for Run #{$this->id}: record no longer exists."
                 );
             }
-            $this->setRawAttributes($fresh->getRawOriginal(), true);
-            // Re-apply our intended changes on top of refreshed state
-            foreach ($intendedChanges as $key => $value) {
-                $this->setAttribute($key, $value);
-            }
+            // Re-apply intended raw changes on top of fresh DB state.
+            // Merge raw values directly to avoid double-encoding cast attributes.
+            $this->setRawAttributes(array_merge($fresh->getRawOriginal(), $intendedChanges), true);
 
             $attempt++;
         }
@@ -202,12 +199,12 @@ class Run extends Model
     }
 
     /**
-     * Returns true when a run is stuck in pausing/cancelling
-     * (has been in that status beyond the configured stuck_task_duration).
+     * Returns true when a run is stuck in pausing/cancelling/running
+     * (has been in that status beyond the configured stuck_task_duration without progress).
      */
     public function isStuck(): bool
     {
-        if (! $this->isStopping()) {
+        if ($this->status !== 'running' && ! $this->isStopping()) {
             return false;
         }
 
@@ -239,7 +236,16 @@ class Run extends Model
             return 0.0;
         }
 
-        return $remaining * ($this->time_running / $this->tick_count);
+        // Use only ticks from the current job session to compute rate.
+        // After pause/resume, tick_count is cumulative but time_running resets.
+        $baseline = (int) ($this->metadata['tick_count_at_start'] ?? 0);
+        $ticksThisSession = $this->tick_count - $baseline;
+
+        if ($ticksThisSession <= 0) {
+            return null;
+        }
+
+        return $remaining * ($this->time_running / $ticksThisSession);
     }
 
     /**
@@ -306,12 +312,11 @@ class Run extends Model
         }
 
         try {
-            $task = new $this->task_name;
+            $task = app()->make($this->task_name);
 
             // Hydrate #[TaskParameter] properties with type coercion
             if (! empty($this->arguments)) {
                 $parameters = $this->task_name::taskParameters();
-                $reflection = new \ReflectionClass($task);
                 foreach ($this->arguments as $key => $value) {
                     if (! isset($parameters[$key])) {
                         continue;

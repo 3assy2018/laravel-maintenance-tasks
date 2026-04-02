@@ -22,7 +22,39 @@ class EloquentCollectionBuilder implements CollectionStrategy
     ) {
         $this->query = $query;
         $this->batchSize = $batchSize;
-        $this->cursorColumns = $cursorColumns ?? [$query->getModel()->getKeyName()];
+        $this->cursorColumns = $cursorColumns ?? $this->detectCursorColumns($query);
+    }
+
+    /**
+     * Auto-detect cursor columns from the query's ORDER BY clauses.
+     * Always appends the primary key for stable tie-breaking.
+     * Falls back to primary key only if no ORDER BY is present or orders use raw expressions.
+     */
+    private function detectCursorColumns(Builder $query): array
+    {
+        $pk = $query->getModel()->getKeyName();
+        $orders = $query->getQuery()->orders ?? [];
+        $cols = [];
+
+        foreach ($orders as $order) {
+            // Skip raw expressions — cannot be used as cursor columns
+            if (! isset($order['column']) || ! is_string($order['column'])) {
+                continue;
+            }
+            // Strip table prefix (e.g. "manufacturers.title" → "title")
+            $col = $order['column'];
+            if (str_contains($col, '.')) {
+                $col = substr($col, strrpos($col, '.') + 1);
+            }
+            $cols[] = $col;
+        }
+
+        // Always include PK as tie-breaker for stable pagination
+        if (! in_array($pk, $cols, true)) {
+            $cols[] = $pk;
+        }
+
+        return $cols ?: [$pk];
     }
 
     /**
@@ -60,14 +92,15 @@ class EloquentCollectionBuilder implements CollectionStrategy
 
     private function fetchBatch(?array $cursorValues): Collection
     {
-        $query = $this->query->clone();
+        // reorder() clears existing ORDER BY so cursor column ordering is canonical
+        $query = $this->query->clone()->reorder();
 
         // Apply keyset pagination: WHERE (col1, col2) > (val1, val2)
         if (! empty($cursorValues)) {
             $query = $this->applyKeysetCondition($query, $cursorValues);
         }
 
-        // Ensure consistent ordering by cursor columns
+        // Apply cursor column ordering
         foreach ($this->cursorColumns as $column) {
             $query->orderBy($column);
         }

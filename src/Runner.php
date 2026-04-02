@@ -3,6 +3,7 @@
 namespace Melassy\LaravelMaintenanceTasks;
 
 use Closure;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -18,15 +19,16 @@ class Runner
     /**
      * Create and enqueue a new maintenance task run.
      *
-     * @param  string  $name  FQCN of the task class
-     * @param  array|null  $csvFile  ['io' => resource|string, 'filename' => string]
-     * @param  array  $arguments  Task parameter values keyed by property name
-     * @param  array|null  $metadata  Arbitrary JSON-serializable data
-     * @param  Closure|null  $beforeEnqueue  Called with Run before dispatching the job
+     * @param string $name FQCN of the task class
+     * @param array|null $csvFile ['io' => resource|string, 'filename' => string]
+     * @param array $arguments Task parameter values keyed by property name
+     * @param array|null $metadata Arbitrary JSON-serializable data
+     * @param Closure|null $beforeEnqueue Called with Run before dispatching the job
      *
      * @throws TaskNotFoundException
      * @throws ValidationException
      * @throws EnqueuingException
+     * @throws BindingResolutionException
      */
     public static function run(
         string $name,
@@ -50,7 +52,7 @@ class Runner
         }
 
         // 3. Validate argument values against task's rules()
-        $taskInstance = new $name;
+        $taskInstance = app()->make($name);
         $rules = $taskInstance->rules();
 
         if (! empty($rules)) {

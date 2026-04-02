@@ -51,15 +51,37 @@ class MaintenanceTaskJob implements ShouldQueue
             return;
         }
 
-        // Only proceed if run is in a state that allows running
-        if (! in_array($run->status, ['enqueued', 'interrupted'], true)) {
+        // If the run is pausing/cancelling (worker died before completing the transition),
+        // immediately finalize when the job is retried/re-queued.
+        if ($run->status === 'pausing') {
+            $run->status = 'paused';
+            $run->ended_at = now();
+            $run->save();
+
+            return;
+        }
+
+        if ($run->status === 'cancelling') {
+            $run->status = 'cancelled';
+            $run->ended_at = now();
+            $run->save();
+
+            return;
+        }
+
+        // Only proceed if run is in a state that allows running.
+        // Also allow 'running' in case the worker died mid-iteration (job re-queued by Redis).
+        if (! in_array($run->status, ['enqueued', 'interrupted', 'running'], true)) {
             // Run is in a terminal or invalid state — drop silently
             return;
         }
 
-        // Transition to running
+        // Transition to running — store baseline tick_count so ETA is accurate after resume
         $run->status = 'running';
         $run->started_at ??= now();
+        $metadata = $run->metadata ?? [];
+        $metadata['tick_count_at_start'] = $run->tick_count;
+        $run->metadata = $metadata;
         $run->save();
 
         $task = $run->task();
@@ -172,6 +194,10 @@ class MaintenanceTaskJob implements ShouldQueue
         $run->status = 'succeeded';
         $run->cursor = null;
         $run->ended_at = now();
+        // Align tick_total with actual processed count so progress bar shows 100%
+        if ($run->tick_total !== null) {
+            $run->tick_total = $run->tick_count;
+        }
         $run->save();
 
         $this->dispatchEvent($run, 'succeeded');
